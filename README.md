@@ -107,8 +107,9 @@ APK with every release.
 and fastlane share. `en-US/summary.txt` is required (80 characters at most);
 `en-US/description.txt` (4000) and `en-US/title.txt` (50) are optional.
 `en-US/images/icon.png` is the icon the client shows; without it the app has
-none there, unless the APK's launcher icon is a plain PNG. `--changelog-file`
-adds what the client shows as "what's new" for this version (500).
+none there, unless the APK's launcher icon is a plain PNG. What the client
+shows as "what's new" for this version (500) is
+`en-US/changelogs/<versionCode>.txt`, or the file given as `--changelog-file`.
 
 #### A new Android app
 

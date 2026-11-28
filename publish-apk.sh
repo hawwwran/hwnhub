@@ -21,9 +21,9 @@
 #     [--push]
 #
 # --metadata-dir holds one folder per locale (en-US is required) with
-# summary.txt, description.txt and optionally title.txt and images/, the
-# layout F-Droid and fastlane share. It is copied to the public gh-pages
-# branch as it is.
+# summary.txt, description.txt and optionally title.txt, images/ and
+# changelogs/<versionCode>.txt, the layout F-Droid and fastlane share. It is
+# copied to the public gh-pages branch as it is.
 #
 # The repo's signing key never enters the gh-pages worktree: the keystore and
 # its password stay in --fdroid-key-dir (see README for the one-time setup).
@@ -101,11 +101,11 @@ METADATA_DIR="$(cd "$METADATA_DIR" && pwd)"
 CERT_SHA256=$(echo "$CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
 
 # fdroid cuts a text that is over its limit without a word, mid-sentence.
-python3 - "$METADATA_DIR" "$CHANGELOG_FILE" <<'PYEOF' || die "a metadata text is over F-Droid's limit"
+python3 - "$METADATA_DIR" <<'PYEOF' || die "a metadata text is over F-Droid's limit"
 import sys
 from pathlib import Path
 
-metadata_dir, changelog = Path(sys.argv[1]), sys.argv[2]
+metadata_dir = Path(sys.argv[1])
 LIMITS = {
     "title.txt": 50, "name.txt": 50,
     "summary.txt": 80, "short_description.txt": 80,
@@ -124,11 +124,6 @@ for path in sorted(metadata_dir.glob("*/*.txt")):
         print(f"  {path.relative_to(metadata_dir)}: {length(path)} characters, the limit is {limit}",
               file=sys.stderr)
         over = True
-# Release notes are written anew for every release: a long one is published
-# cut rather than holding the release back.
-if changelog and length(Path(changelog)) > 500:
-    print(f"  warning: the changelog has {length(Path(changelog))} characters; "
-          "F-Droid shows the first 500", file=sys.stderr)
 sys.exit(1 if over else 0)
 PYEOF
 
@@ -197,6 +192,25 @@ fi
 [ "$(stat -c %s "$APK")" -le "$MAX_APK_BYTES" ] \
     || die "the APK is over $((MAX_APK_BYTES / 1024 / 1024)) MB, more than GitHub takes in one file"
 ok "$APP_ID $VERSION (build $VERSION_CODE), signed with the release key"
+
+# This build's release notes come as --changelog-file or with the metadata, as
+# changelogs/<versionCode>.txt. They are written anew for every release, so
+# notes over the limit are published cut rather than holding the release back.
+python3 - "$METADATA_DIR" "$VERSION_CODE" "$CHANGELOG_FILE" <<'PYEOF'
+import sys
+from pathlib import Path
+
+metadata_dir, code, changelog = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+notes = {path.relative_to(metadata_dir): path
+         for path in sorted(metadata_dir.glob(f"*/changelogs/{code}.txt"))}
+if changelog:
+    notes[Path("en-US/changelogs") / f"{code}.txt"] = Path(changelog)
+for name, path in notes.items():
+    length = len(path.read_text(encoding="utf-8").rstrip())
+    if length > 500:
+        print(f"  warning: {name} has {length} characters; "
+              "F-Droid shows the first 500 as what's new", file=sys.stderr)
+PYEOF
 
 WORK=$(mktemp -d)
 
