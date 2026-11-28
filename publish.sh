@@ -24,24 +24,14 @@
 
 set -u
 
-HWNHUB_REMOTE_URL="https://hawwwran.github.io/hwnhub/"
+HWNHUB_REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/channel.sh
+. "$HWNHUB_REPO_DIR/lib/channel.sh" || { echo "error: lib/channel.sh missing: run from a hwnhub clone" >&2; exit 1; }
+
 HWNHUB_ICON_URL="${HWNHUB_REMOTE_URL}icons/hwnhub-icon-128x128.png"
 HWNHUB_TITLE="hwnhub"
 HWNHUB_COMMENT="Self-hosted Flatpak channel for hawwwran's apps"
 HWNHUB_HOMEPAGE="https://github.com/hawwwran/hwnhub"
-HWNHUB_REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-WHITE='\033[1;37m'
-CYAN='\033[0;36m'
-YELLOW='\033[1;33m'
-NC='\033[0m'
-
-die()  { echo -e "${RED}error:${NC} $*" >&2; exit 1; }
-info() { echo -e "${WHITE}$*${NC}"; }
-ok()   { echo -e "  ${GREEN}$*${NC}"; }
-warn() { echo -e "  ${YELLOW}$*${NC}"; }
 
 # ----- args ------------------------------------------------------------------
 
@@ -121,9 +111,7 @@ GPG_KEY_LONG=$(gpg --list-secret-keys --keyid-format LONG --with-colons "$GPG_KE
 WORK=$(mktemp -d -p "$HOME" .hwnhub-publish-XXXXXXXX)
 
 cleanup() {
-    [ -n "${WORKTREE:-}" ] && [ -d "$WORKTREE" ] && {
-        git -C "$HWNHUB_REPO_DIR" worktree remove --force "$WORKTREE" >/dev/null 2>&1 || true
-    }
+    channel_close_worktree
     rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -159,32 +147,7 @@ fi
 
 # ----- gh-pages worktree -----------------------------------------------------
 
-WORKTREE="$WORK/gh-pages"
-
-cd "$HWNHUB_REPO_DIR"
-
-# Fetch latest gh-pages from origin if we already track it.
-if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-    info "Fetching gh-pages from origin..."
-    git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || \
-        git fetch --quiet origin gh-pages 2>/dev/null || true
-    git worktree add --quiet "$WORKTREE" gh-pages \
-        || die "failed to check out gh-pages worktree"
-    ok "worktree at $WORKTREE"
-elif git show-ref --verify --quiet refs/heads/gh-pages; then
-    git worktree add --quiet "$WORKTREE" gh-pages \
-        || die "failed to check out gh-pages worktree"
-    ok "worktree at $WORKTREE (local-only branch — origin will be created on push)"
-else
-    info "gh-pages branch missing — creating orphan worktree"
-    git worktree add --quiet --detach "$WORKTREE" \
-        || die "failed to create worktree"
-    cd "$WORKTREE"
-    git checkout --orphan gh-pages
-    git rm -rf --quiet . 2>/dev/null || true
-    cd "$HWNHUB_REPO_DIR"
-    ok "orphan gh-pages worktree at $WORKTREE"
-fi
+channel_open_worktree "$WORK/gh-pages"
 
 # ----- merge build objects into gh-pages -----------------------------------
 
@@ -231,43 +194,8 @@ ok "imported ${#BUILD_REFS[@]} ref(s)"
 gpg --export "$GPG_KEY_LONG" > pubkey.gpg
 GPG_KEY_B64=$(base64 -w0 pubkey.gpg)
 
-# apps.json — registry of what's in this channel. publish.sh upserts the entry
-# for the current --app-id, then the index.html regenerator reads it back.
-[ -f apps.json ] || echo '[]' > apps.json
-
-python3 - "$APP_ID" "$APP_NAME" "$VERSION" "$BRANCH" <<'PYEOF'
-import json
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
-app_id, app_name, version, branch = sys.argv[1:5]
-path = Path("apps.json")
-apps = json.loads(path.read_text() or "[]")
-
-now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-entry = {
-    "app_id": app_id,
-    "name": app_name,
-    "version": version,
-    "branch": branch,
-    "updated": now,
-    "flatpakref": f"{app_id}.flatpakref",
-}
-
-found = False
-for i, app in enumerate(apps):
-    if app["app_id"] == app_id:
-        apps[i] = entry
-        found = True
-        break
-if not found:
-    apps.append(entry)
-
-apps.sort(key=lambda a: a["name"].lower())
-path.write_text(json.dumps(apps, indent=2) + "\n")
-PYEOF
-ok "apps.json updated"
+channel_register_app flatpak "$APP_ID" "$APP_NAME" "$VERSION" \
+    "branch=$BRANCH" "flatpakref=$APP_ID.flatpakref"
 
 # Per-app .flatpakref — clicking this in a browser installs the app + adds
 # the hwnhub remote on first install. GPGKey is inline base64 so the user
@@ -365,11 +293,7 @@ text += "".join(f"{key}={keyfile_value(value)}\n" for key, value in extra.items(
 Path(f"{app_id}.flatpakref").write_text(text, encoding="utf-8")
 PYEOF
 
-# Channel icon: the landing page favicon and logo, Icon= in the .flatpakrepo
-# and xa.icon in the signed summary all point into icons/.
-mkdir -p icons
-cp "$HWNHUB_REPO_DIR"/assets/hwnhub-icon-*.png icons/ \
-    || die "failed to copy channel icons into gh-pages"
+channel_copy_icons
 
 # Channel-wide .flatpakrepo — lets users add the remote without installing
 # any specific app. Rewritten on every publish, so a rotated key or changed
@@ -384,33 +308,7 @@ Icon=${HWNHUB_ICON_URL}
 GPGKey=${GPG_KEY_B64}
 EOF
 
-# Landing page — re-rendered from apps.json so newly published apps show up.
-python3 - "$HWNHUB_REPO_DIR/templates/index.html.tmpl" <<'PYEOF'
-import html
-import json
-import sys
-from pathlib import Path
-
-tmpl = Path(sys.argv[1]).read_text()
-apps = json.loads(Path("apps.json").read_text())
-
-if not apps:
-    block = '    <p class="empty">No apps published yet.</p>'
-else:
-    lines = []
-    for app in apps:
-        lines.append('    <div class="app">')
-        lines.append(f'      <span class="app-name">{html.escape(app["name"])}</span>')
-        lines.append(f'      <span class="app-version">{html.escape(app["version"])}</span>')
-        lines.append(
-            f'      <a class="app-ref" href="{html.escape(app["flatpakref"])}">install</a>'
-        )
-        lines.append('    </div>')
-    block = "\n".join(lines)
-
-Path("index.html").write_text(tmpl.replace("@APP_LIST@", block))
-PYEOF
-ok "index.html regenerated"
+channel_render_index
 
 # ----- final summary + signing ---------------------------------------------
 
@@ -434,16 +332,7 @@ ok "summary signed and updated"
 
 # ----- commit + (maybe) push ----------------------------------------------
 
-git -C "$WORKTREE" add -A
-if git -C "$WORKTREE" diff --cached --quiet; then
-    warn "no changes staged — already up to date?"
-    exit 0
-fi
-
-COMMIT_MSG="Publish ${APP_ID} ${VERSION}"
-git -C "$WORKTREE" -c user.name="hwnhub" -c user.email="hwnhub@hawwwran.dev" \
-    commit -q -m "$COMMIT_MSG"
-ok "committed on gh-pages"
+channel_commit "Publish ${APP_ID} ${VERSION}"
 
 echo ""
 info "Channel state after this publish:"
@@ -453,15 +342,4 @@ echo -e "  Branch       : ${CYAN}${BRANCH}${NC}"
 echo -e "  Signed by    : ${CYAN}${GPG_KEY_LONG}${NC}"
 echo ""
 
-if [ "$PUSH" = "1" ]; then
-    info "Pushing gh-pages..."
-    if ! git -C "$WORKTREE" push --quiet origin gh-pages; then
-        die "git push failed — gh-pages stays on the local clone for inspection"
-    fi
-    ok "pushed"
-else
-    warn "skipping push (re-run with --push to publish)"
-    warn "gh-pages worktree has been removed by the trap; the commit lives on"
-    warn "the local gh-pages branch. To push manually:"
-    echo -e "    ${CYAN}git -C ${HWNHUB_REPO_DIR} push origin gh-pages${NC}"
-fi
+channel_push "$PUSH"

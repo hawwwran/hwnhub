@@ -17,7 +17,7 @@ This repo carries the **tooling** on `main` and the **served Flatpak repo** on
 
 | Branch     | Contents                                                            | Who reads it          |
 |------------|---------------------------------------------------------------------|-----------------------|
-| `main`     | `publish.sh`, templates, channel icon (`assets/`), this README      | Release scripts       |
+| `main`     | `publish.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts    |
 | `gh-pages` | OSTree repo, per-app `.flatpakref`, `index.html`, public GPG key    | End users via Pages   |
 
 ## Installing an app from this channel
