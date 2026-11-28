@@ -1,12 +1,20 @@
 # The channel side of a publish: the gh-pages worktree, the app registry
 # (apps.json), the landing page, and the commit and push that end a publish.
 #
-# Sourced by publish.sh, which owns what is specific to Flatpak. The caller sets
-# HWNHUB_REPO_DIR to the root of the hwnhub clone before sourcing. The functions
-# that work on the served files (channel_register_app, channel_copy_icons,
-# channel_render_index) expect the gh-pages worktree as the current directory.
+# Sourced by publish.sh (Flatpak) and publish-apk.sh (Android), which each own
+# what is specific to their format. The caller sets HWNHUB_REPO_DIR to the root
+# of the hwnhub clone before sourcing. The functions that work on the served
+# files (channel_register_app, channel_copy_icons, channel_render_index) expect
+# the gh-pages worktree as the current directory.
 
 HWNHUB_REMOTE_URL="https://hawwwran.github.io/hwnhub/"
+# The F-Droid repo's address is what phones store: changing it means adding the
+# repo again on every one of them. F-Droid wants it to end in /repo.
+HWNHUB_FDROID_URL="${HWNHUB_REMOTE_URL}fdroid/repo"
+# SHA-256 of the certificate that signs the F-Droid repo's index. Not a secret:
+# it is in the link that adds the repo to a phone, and publish-apk.sh checks
+# the key it is about to sign with against it.
+HWNHUB_FDROID_FINGERPRINT="9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94BD3568B71E5"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -99,9 +107,9 @@ channel_close_worktree() {
 
 # channel_register_app KIND APP_ID NAME VERSION [KEY=VALUE ...]
 # Puts the app into apps.json, replacing its previous entry of the same KIND
-# (the package format, "flatpak"): one app id may be published in more than one
-# format. The KEY=VALUE pairs are what only that format has (branch,
-# flatpakref).
+# (the package format, "flatpak" or "apk"): one app id may be published in more
+# than one format. The KEY=VALUE pairs are what only that format has (branch
+# and flatpakref; version_code and apk).
 channel_register_app() {
     [ -f apps.json ] || echo '[]' > apps.json
 
@@ -144,31 +152,61 @@ channel_copy_icons() {
 
 # Landing page, re-rendered from apps.json so newly published apps show up.
 channel_render_index() {
-    python3 - "$HWNHUB_REPO_DIR/templates/index.html.tmpl" <<'PYEOF' || die "failed to render index.html"
+    python3 - "$HWNHUB_REPO_DIR/templates/index.html.tmpl" \
+        "$HWNHUB_FDROID_URL" "$HWNHUB_FDROID_FINGERPRINT" <<'PYEOF' || die "failed to render index.html"
 import html
 import json
+import re
 import sys
 from pathlib import Path
 
-tmpl = Path(sys.argv[1]).read_text()
+tmpl_path, fdroid_url, fdroid_fingerprint = sys.argv[1:4]
 apps = json.loads(Path("apps.json").read_text())
 
-if not apps:
-    block = '    <p class="empty">No apps published yet.</p>'
-else:
+# What an app of each format links to: the apps.json key and the link's text.
+# Entries from before "kind" was recorded are all Flatpaks.
+LINKS = {"flatpak": ("flatpakref", "install"), "apk": ("apk", "APK")}
+
+
+def app_list(kind):
+    listed = [app for app in apps if app.get("kind", "flatpak") == kind]
+    if not listed:
+        return '    <p class="empty">No apps published yet.</p>'
+    link_key, link_text = LINKS[kind]
     lines = []
-    for app in apps:
+    for app in listed:
         lines.append('    <div class="app">')
         lines.append(f'      <span class="app-name">{html.escape(app["name"])}</span>')
         lines.append(f'      <span class="app-version">{html.escape(app["version"])}</span>')
-        if "flatpakref" in app:
+        if link_key in app:
             lines.append(
-                f'      <a class="app-ref" href="{html.escape(app["flatpakref"])}">install</a>'
+                f'      <a class="app-ref" href="{html.escape(app[link_key])}">{link_text}</a>'
             )
         lines.append('    </div>')
-    block = "\n".join(lines)
+    return "\n".join(lines)
 
-Path("index.html").write_text(tmpl.replace("@APP_LIST@", block))
+
+# fdroid.link hands the address behind the # to the F-Droid client on the
+# phone; a browser never sends that part to the server.
+add_link = f"https://fdroid.link/#{fdroid_url}?fingerprint={fdroid_fingerprint}"
+# In pairs, 16 to a line: one line of 32 does not fit a phone's screen.
+pairs = [fdroid_fingerprint[i:i + 2] for i in range(0, len(fdroid_fingerprint), 2)]
+spaced_fingerprint = "\n".join(" ".join(pairs[i:i + 16]) for i in range(0, len(pairs), 16))
+
+page = Path(tmpl_path).read_text()
+# The Android part is left out until the first APK is published: the repo it
+# tells phones to add does not exist before that.
+if not Path("fdroid/repo/entry.jar").exists():
+    page = re.sub(r"<!-- android -->.*?<!-- /android -->\n", "", page, flags=re.S)
+page = re.sub(r"<!-- /?android -->\n", "", page)
+
+page = (page
+        .replace("@FLATPAK_APPS@", app_list("flatpak"))
+        .replace("@ANDROID_APPS@", app_list("apk"))
+        .replace("@FDROID_ADD_LINK@", html.escape(add_link))
+        .replace("@FDROID_URL@", html.escape(fdroid_url))
+        .replace("@FDROID_FINGERPRINT@", spaced_fingerprint))
+Path("index.html").write_text(page)
 PYEOF
     ok "index.html regenerated"
 }

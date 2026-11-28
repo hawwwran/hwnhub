@@ -2,25 +2,35 @@
 
 # hwnhub
 
-A self-hosted Flatpak channel for `hawwwran`'s apps. Think of it as a tiny private
-Flathub: install one app from here and the rest show up in GNOME Software's search
-automatically.
+A self-hosted channel for `hawwwran`'s apps, in two formats:
+
+- **Linux:** a Flatpak remote. Install one app from here and the rest show up in
+  GNOME Software's search automatically.
+- **Android:** an F-Droid repo. Add it to an F-Droid client once, and the client
+  lists the apps and keeps them updated.
 
 - Channel URL: <https://hawwwran.github.io/hwnhub/>
-- Apps currently in the channel are listed on that page; each has a `.flatpakref`
-  next to it.
+- F-Droid repo: <https://hawwwran.github.io/hwnhub/fdroid/repo>
+- Apps currently in the channel are listed on the channel page.
 
 ## Layout
 
-This repo carries the **tooling** on `main` and the **served Flatpak repo** on
+This repo carries the **tooling** on `main` and the **served channel** on
 `gh-pages`. Two distinct things, one project:
 
-| Branch     | Contents                                                            | Who reads it          |
-|------------|---------------------------------------------------------------------|-----------------------|
-| `main`     | `publish.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts    |
-| `gh-pages` | OSTree repo, per-app `.flatpakref`, `index.html`, public GPG key    | End users via Pages   |
+| Branch     | Contents                                                                   | Who reads it        |
+|------------|----------------------------------------------------------------------------|---------------------|
+| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
+| `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), `apps.json`, `index.html` | End users via Pages |
+
+On `gh-pages` the Flatpak side sits at the root and the Android side under
+`fdroid/`: `fdroid/repo/` is what phones read (APKs, icons, the signed index),
+`fdroid/metadata/` holds each app's texts, which `fdroid` needs to rebuild the
+index for every app whenever one of them is published.
 
 ## Installing an app from this channel
+
+### Linux
 
 End-user flow — no setup required:
 
@@ -32,7 +42,26 @@ That adds the `hwnhub` remote on first install. After that, `flatpak update` and
 GNOME Software pick up new releases automatically, and any other app published
 here appears in search.
 
+### Android
+
+Install an F-Droid client on the phone, then open the "add the repo" link on the
+[channel page](https://hawwwran.github.io/hwnhub/), or give the client the repo
+address by hand:
+
+```
+https://hawwwran.github.io/hwnhub/fdroid/repo
+```
+
+The client shows the fingerprint of the repo's signing key before it adds the
+repo. It should read:
+
+```
+9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94BD3568B71E5
+```
+
 ## Publishing a new release
+
+### Flatpak
 
 Run `./publish.sh` from a clone of `main`. It expects a checked-out app source
 tree, a manifest, and a GPG key ID. It builds the Flatpak, signs it, updates the
@@ -49,6 +78,86 @@ tree, a manifest, and a GPG key ID. It builds the Flatpak, signs it, updates the
 ```
 
 In practice this is invoked by each app's `release-*.sh` script, not by hand.
+
+### Android
+
+Run `./publish-apk.sh` from a clone of `main` with an APK that is already built
+and signed with the app's own key:
+
+```
+./publish-apk.sh \
+  --apk /path/to/StrumBook-0.2.0-release.apk \
+  --app-id com.hawwwran.strumbook \
+  --app-name "StrumBook" \
+  --version 0.2.0 \
+  --cert-sha256 <SHA-256 of the app's signing certificate> \
+  --metadata-dir /path/to/app/fastlane/metadata/android
+```
+
+It checks that the APK is that app, at that version, signed with that
+certificate and not a debug build, replaces the app's previous APK, regenerates
+and signs the repo index, and commits to `gh-pages`. Like `publish.sh` it pushes
+only with `--push`.
+
+Only the latest version of an app is served. The previous APK leaves the tree
+but stays in the history of `gh-pages`, so the branch grows by the size of the
+APK with every release.
+
+`--metadata-dir` is a folder with one folder per locale, in the layout F-Droid
+and fastlane share. `en-US/summary.txt` is required (80 characters at most);
+`en-US/description.txt` (4000) and `en-US/title.txt` (50) are optional.
+`en-US/images/icon.png` is the icon the client shows; without it the app has
+none there, unless the APK's launcher icon is a plain PNG. `--changelog-file`
+adds what the client shows as "what's new" for this version (500).
+
+#### A new Android app
+
+Before its first publish an app needs:
+
+1. Its own signing key, backed up. Android replaces an installed app only with
+   one signed by the same key.
+2. The SHA-256 fingerprint of that key's certificate, for `--cert-sha256`:
+   `apksigner verify --print-certs app-release.apk`.
+3. Its package name registered with that fingerprint in Google's Android
+   developer verification, where that is enforced. An app that is not
+   registered installs on a certified phone only through Android's "advanced
+   flow" or over adb.
+
+## One-time setup: F-Droid repo key
+
+The index of the F-Droid repo is signed with a key of its own, apart from the
+apps' keys. `publish-apk.sh` looks for it in `~/.config/hwnhub/fdroid/`:
+`keystore.p12` and, beside it, `keystore-pass` holding the keystore's password.
+Neither file is ever copied into a worktree. To create them:
+
+```bash
+mkdir -p ~/.config/hwnhub/fdroid && chmod 700 ~/.config/hwnhub/fdroid
+cd ~/.config/hwnhub/fdroid
+(umask 077; head -c 32 /dev/urandom | base64 | tr -d '\n' > keystore-pass)
+HWNHUB_FDROID_KEYSTOREPASS="$(cat keystore-pass)" keytool -genkey \
+  -keystore keystore.p12 -storetype pkcs12 -alias hwnhub \
+  -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 10000 \
+  -storepass:env HWNHUB_FDROID_KEYSTOREPASS -keypass:env HWNHUB_FDROID_KEYSTOREPASS \
+  -dname 'CN=hwnhub, OU=F-Droid'
+chmod 600 keystore.p12
+```
+
+Back both files up. If the key is lost, no app loses its data (APKs carry the
+app's own signature), but every phone has to remove the repo and add it again
+with the new key. The fingerprint of the key in use is
+`HWNHUB_FDROID_FINGERPRINT` in `lib/channel.sh`; `publish-apk.sh` refuses to
+sign with any other key.
+
+The index is made by `fdroid` from
+[fdroidserver](https://gitlab.com/fdroid/fdroidserver):
+
+```bash
+pipx install 'fdroidserver==2.4.5' \
+  --pip-args="--uploaded-prior-to=$(date -u -d '14 days ago' +%FT%TZ)"
+```
+
+The date keeps its dependencies, which are not pinned, to releases that have
+been out for two weeks.
 
 ## One-time setup: GPG key
 
@@ -67,6 +176,8 @@ to be re-keyed and all users have to re-add the remote.
 
 ## How updates reach users
 
+### Linux
+
 1. `publish.sh` rebuilds the OSTree repo on `gh-pages` with the new commit.
 2. `flatpak build-update-repo` regenerates `summary` + `appstream2/` so GNOME
    Software's metadata fetcher sees the new version.
@@ -75,3 +186,12 @@ to be re-keyed and all users have to re-add the remote.
 4. The update appears in the Updates view, alongside Flathub updates.
 
 No per-update user action. Same UX as Flathub.
+
+### Android
+
+1. `publish-apk.sh` puts the new APK into `fdroid/repo/` on `gh-pages` and
+   `fdroid update` writes a new signed index beside it.
+2. The F-Droid client on the phone fetches the index on its own schedule and
+   sees a higher `versionCode` than the installed one.
+3. The client offers the update, or installs it without asking where Android
+   and the client allow that for apps the client installed itself.
