@@ -116,6 +116,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# ----- gh-pages worktree -----------------------------------------------------
+
+# Before the build: a channel branch that cannot be used should stop the
+# publish in a second, not after a build of several minutes.
+channel_open_worktree "$WORK/gh-pages"
+
 # ----- build (or accept prebuilt) -------------------------------------------
 
 BUILD_REPO="$WORK/build-repo"
@@ -144,10 +150,6 @@ else
     fi
     ok "built into $BUILD_REPO"
 fi
-
-# ----- gh-pages worktree -----------------------------------------------------
-
-channel_open_worktree "$WORK/gh-pages"
 
 # ----- merge build objects into gh-pages -----------------------------------
 

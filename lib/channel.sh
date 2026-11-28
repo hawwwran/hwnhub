@@ -20,21 +20,61 @@ info() { echo -e "${WHITE}$*${NC}"; }
 ok()   { echo -e "  ${GREEN}$*${NC}"; }
 warn() { echo -e "  ${YELLOW}$*${NC}"; }
 
+# 0 when commit $1 is $2 or an ancestor of it, 1 when it is not. A git error
+# (exit code above 1) must not pass for "not an ancestor".
+channel_is_ancestor() {
+    local status=0
+    git -C "$HWNHUB_REPO_DIR" merge-base --is-ancestor "$1" "$2" || status=$?
+    [ "$status" -le 1 ] || die "git cannot compare gh-pages with origin's (merge-base exit $status)"
+    return "$status"
+}
+
 # Checks gh-pages out as a worktree at $1 and sets WORKTREE to it. Takes the
 # branch from origin when it is there, makes an orphan branch when the channel
 # has never been published.
 channel_open_worktree() {
     WORKTREE="$1"
+    local on_origin=0 has_local=0 reason origin_tip local_tip
 
-    # Fetch latest gh-pages from origin if we already track it.
-    if git -C "$HWNHUB_REPO_DIR" ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+    # A worktree left registered by a killed run would keep gh-pages checked out.
+    git -C "$HWNHUB_REPO_DIR" worktree prune
+    git -C "$HWNHUB_REPO_DIR" show-ref --verify --quiet refs/heads/gh-pages && has_local=1
+
+    # The full ref name: "gh-pages" alone also matches a branch like backup/gh-pages.
+    # Exit code 2 is "origin has no such branch"; anything else is a network or
+    # login failure.
+    reason=$(git -C "$HWNHUB_REPO_DIR" ls-remote --exit-code origin refs/heads/gh-pages 2>&1 >/dev/null) \
+        || on_origin=$?
+    reason=${reason%%$'\n'*}
+    if [ "$on_origin" != 0 ] && [ "$on_origin" != 2 ]; then
+        # Without a local branch the channel would pass for never published, and
+        # the orphan branch made for that case could not be pushed over the real one.
+        [ "$has_local" = 1 ] || die "cannot reach origin to look for gh-pages: $reason"
+        warn "cannot reach origin ($reason); building on the local gh-pages"
+    fi
+
+    if [ "$on_origin" = 0 ]; then
         info "Fetching gh-pages from origin..."
-        git -C "$HWNHUB_REPO_DIR" fetch --quiet origin gh-pages:gh-pages 2>/dev/null || \
-            git -C "$HWNHUB_REPO_DIR" fetch --quiet origin gh-pages 2>/dev/null || true
+        git -C "$HWNHUB_REPO_DIR" fetch --quiet origin refs/heads/gh-pages \
+            || die "failed to fetch gh-pages from origin"
+        origin_tip=$(git -C "$HWNHUB_REPO_DIR" rev-parse --verify --quiet FETCH_HEAD) \
+            || die "failed to read the fetched gh-pages"
+        if [ "$has_local" = 1 ]; then
+            local_tip=$(git -C "$HWNHUB_REPO_DIR" rev-parse --verify --quiet refs/heads/gh-pages) \
+                || die "failed to read the local gh-pages"
+        fi
+        if [ "$has_local" = 0 ] || { [ "$local_tip" != "$origin_tip" ] && channel_is_ancestor "$local_tip" "$origin_tip"; }; then
+            git -C "$HWNHUB_REPO_DIR" branch --quiet --force gh-pages "$origin_tip" \
+                || die "failed to move the local gh-pages to origin's"
+        elif [ "$local_tip" != "$origin_tip" ] && ! channel_is_ancestor "$origin_tip" "$local_tip"; then
+            # A local branch that is only ahead holds a publish made without
+            # --push and is built on. One that has diverged could never be pushed.
+            die "the local gh-pages has diverged from origin's: rebase it onto origin's, or delete it (git branch -D gh-pages) and publish again"
+        fi
         git -C "$HWNHUB_REPO_DIR" worktree add --quiet "$WORKTREE" gh-pages \
             || die "failed to check out gh-pages worktree"
         ok "worktree at $WORKTREE"
-    elif git -C "$HWNHUB_REPO_DIR" show-ref --verify --quiet refs/heads/gh-pages; then
+    elif [ "$has_local" = 1 ]; then
         git -C "$HWNHUB_REPO_DIR" worktree add --quiet "$WORKTREE" gh-pages \
             || die "failed to check out gh-pages worktree"
         ok "worktree at $WORKTREE (local-only branch — origin will be created on push)"
@@ -42,7 +82,8 @@ channel_open_worktree() {
         info "gh-pages branch missing — creating orphan worktree"
         git -C "$HWNHUB_REPO_DIR" worktree add --quiet --detach "$WORKTREE" \
             || die "failed to create worktree"
-        git -C "$WORKTREE" checkout --orphan gh-pages
+        git -C "$WORKTREE" checkout --orphan gh-pages \
+            || die "failed to create the orphan gh-pages branch"
         git -C "$WORKTREE" rm -rf --quiet . 2>/dev/null || true
         ok "orphan gh-pages worktree at $WORKTREE"
     fi
@@ -135,14 +176,14 @@ PYEOF
 # Commits everything in the worktree as $1. Ends the script with exit 0 when
 # the publish changed nothing, so the caller never pushes an empty commit.
 channel_commit() {
-    git -C "$WORKTREE" add -A
+    git -C "$WORKTREE" add -A || die "git add failed; nothing was committed"
     if git -C "$WORKTREE" diff --cached --quiet; then
         warn "no changes staged — already up to date?"
         exit 0
     fi
 
     git -C "$WORKTREE" -c user.name="hwnhub" -c user.email="hwnhub@hawwwran.dev" \
-        commit -q -m "$1"
+        commit -q -m "$1" || die "git commit failed; nothing was pushed"
     ok "committed on gh-pages"
 }
 
