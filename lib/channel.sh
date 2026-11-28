@@ -189,9 +189,9 @@ def app_list(kind):
 # fdroid.link hands the address behind the # to the F-Droid client on the
 # phone; a browser never sends that part to the server.
 add_link = f"https://fdroid.link/#{fdroid_url}?fingerprint={fdroid_fingerprint}"
-# In pairs, 16 to a line: one line of 32 does not fit a phone's screen.
+# In pairs, 8 to a line: that is what fits a phone's screen without scrolling.
 pairs = [fdroid_fingerprint[i:i + 2] for i in range(0, len(fdroid_fingerprint), 2)]
-spaced_fingerprint = "\n".join(" ".join(pairs[i:i + 16]) for i in range(0, len(pairs), 16))
+spaced_fingerprint = "\n".join(" ".join(pairs[i:i + 8]) for i in range(0, len(pairs), 8))
 
 page = Path(tmpl_path).read_text()
 # The Android part is left out until the first APK is published: the repo it
