@@ -20,7 +20,7 @@ This repo carries the **tooling** on `main` and the **served channel** on
 
 | Branch     | Contents                                                                   | Who reads it        |
 |------------|----------------------------------------------------------------------------|---------------------|
-| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
+| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
 | `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), `apps.json`, `index.html` | End users via Pages |
 
 On `gh-pages` the Flatpak side sits at the root and the Android side under
@@ -79,6 +79,10 @@ tree, a manifest, and a GPG key ID. It builds the Flatpak, signs it, updates the
 
 In practice this is invoked by each app's `release-*.sh` script, not by hand.
 
+Each app keeps its current build and the two before it in the channel, for
+updates by static delta and for downgrades; older builds are pruned on the next
+publish. Debug symbols (`runtime/<id>.Debug`) are not published.
+
 ### Android
 
 Run `./publish-apk.sh` from a clone of `main` with an APK that is already built
@@ -100,8 +104,7 @@ and signs the repo index, and commits to `gh-pages`. Like `publish.sh` it pushes
 only with `--push`.
 
 Only the latest version of an app is served. The previous APK leaves the tree
-but stays in the history of `gh-pages`, so the branch grows by the size of the
-APK with every release.
+but stays in the history of `gh-pages` until the history is squashed (below).
 
 `--metadata-dir` is a folder with one folder per locale, in the layout F-Droid
 and fastlane share. `en-US/summary.txt` is required (80 characters at most);
@@ -123,6 +126,25 @@ Before its first publish an app needs:
    developer verification, where that is enforced. An app that is not
    registered installs on a certified phone only through Android's "advanced
    flow" or over adb.
+
+### Squashing the history of gh-pages
+
+Every publish adds a commit to `gh-pages`, and what it replaces (an old APK, a
+pruned Flatpak build) stays in the history, which every release script clones.
+Now and then, cut it back to one commit holding the current files:
+
+```
+./squash-gh-pages.sh          # shows commits and sizes, changes nothing
+./squash-gh-pages.sh --push   # replaces the history and force-pushes it
+```
+
+What the channel serves does not change. The push is a force-push with a lease,
+so it fails instead of losing a release that pushed `gh-pages` meanwhile. Run it
+when no release is running. Afterwards a clone with an older local `gh-pages`
+branch cannot publish from it; delete that branch (`git branch -D gh-pages`).
+The clone the script runs in is moved along. GitHub drops the old objects from
+its own storage on its own schedule, so the repository size it reports falls
+later than clones shrink.
 
 ## One-time setup: F-Droid repo key
 

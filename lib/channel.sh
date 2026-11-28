@@ -37,12 +37,23 @@ channel_is_ancestor() {
     return "$status"
 }
 
+# The number of commits on the local gh-pages that origin never had: neither
+# its gh-pages now ($1) nor the one this clone saw there before ($2, may be
+# empty). The second matters after squash-gh-pages.sh, which replaces origin's
+# history: the old commits were pushed, just no longer part of it.
+channel_unpushed_count() {
+    local seen=("$1")
+    [ -z "$2" ] || seen+=("$2")
+    git -C "$HWNHUB_REPO_DIR" rev-list --count refs/heads/gh-pages --not "${seen[@]}" \
+        || die "git cannot compare the local gh-pages with origin's"
+}
+
 # Checks gh-pages out as a worktree at $1 and sets WORKTREE to it. Takes the
 # branch from origin when it is there, makes an orphan branch when the channel
 # has never been published.
 channel_open_worktree() {
     WORKTREE="$1"
-    local on_origin=0 has_local=0 reason origin_tip local_tip
+    local on_origin=0 has_local=0 reason origin_tip local_tip seen_before unpushed=0
 
     # A worktree left registered by a killed run would keep gh-pages checked out.
     git -C "$HWNHUB_REPO_DIR" worktree prune
@@ -62,6 +73,9 @@ channel_open_worktree() {
     fi
 
     if [ "$on_origin" = 0 ]; then
+        # Read before the fetch, which moves it.
+        seen_before=$(git -C "$HWNHUB_REPO_DIR" rev-parse --verify --quiet refs/remotes/origin/gh-pages) \
+            || seen_before=""
         info "Fetching gh-pages from origin..."
         git -C "$HWNHUB_REPO_DIR" fetch --quiet origin refs/heads/gh-pages \
             || die "failed to fetch gh-pages from origin"
@@ -70,14 +84,19 @@ channel_open_worktree() {
         if [ "$has_local" = 1 ]; then
             local_tip=$(git -C "$HWNHUB_REPO_DIR" rev-parse --verify --quiet refs/heads/gh-pages) \
                 || die "failed to read the local gh-pages"
+            unpushed=$(channel_unpushed_count "$origin_tip" "$seen_before") || exit 1
         fi
-        if [ "$has_local" = 0 ] || { [ "$local_tip" != "$origin_tip" ] && channel_is_ancestor "$local_tip" "$origin_tip"; }; then
-            git -C "$HWNHUB_REPO_DIR" branch --quiet --force gh-pages "$origin_tip" \
-                || die "failed to move the local gh-pages to origin's"
-        elif [ "$local_tip" != "$origin_tip" ] && ! channel_is_ancestor "$origin_tip" "$local_tip"; then
-            # A local branch that is only ahead holds a publish made without
-            # --push and is built on. One that has diverged could never be pushed.
-            die "the local gh-pages has diverged from origin's: rebase it onto origin's, or delete it (git branch -D gh-pages) and publish again"
+        # A local branch with nothing origin lacks (behind, equal, or from before
+        # a squash) is moved to origin's. One that is ahead holds a publish made
+        # without --push and is built on. One with commits of its own that origin
+        # has moved past could never be pushed.
+        if [ "$has_local" = 0 ] || [ "$unpushed" = 0 ]; then
+            if [ "$has_local" = 0 ] || [ "$local_tip" != "$origin_tip" ]; then
+                git -C "$HWNHUB_REPO_DIR" branch --quiet --force gh-pages "$origin_tip" \
+                    || die "failed to move the local gh-pages to origin's"
+            fi
+        elif ! channel_is_ancestor "$origin_tip" "$local_tip"; then
+            die "the local gh-pages has $unpushed commit(s) origin never had, and origin's has moved on: rebase them onto origin's, or delete the branch (git branch -D gh-pages) and publish again"
         fi
         git -C "$HWNHUB_REPO_DIR" worktree add --quiet "$WORKTREE" gh-pages \
             || die "failed to check out gh-pages worktree"

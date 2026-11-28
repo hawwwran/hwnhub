@@ -174,8 +174,13 @@ info "Importing build into channel repo..."
 # the destination has no matching remote (which is always, for local-to-local).
 # build-commit-from copies the ref's content into a fresh commit on the dest
 # and signs it with our key in one step — exactly what we want.
-mapfile -t BUILD_REFS < <(ostree --repo="$BUILD_REPO" refs)
-[ "${#BUILD_REFS[@]}" -gt 0 ] || die "build repo has no refs"
+# Debug symbols (runtime/<id>.Debug/...) are left out: flatpak-builder makes
+# them for every build, nobody installs them from the channel, and they can be
+# as large as the app itself.
+ALL_REFS=$(ostree --repo="$BUILD_REPO" refs) || die "cannot list the refs of $BUILD_REPO"
+[ -n "$ALL_REFS" ] || die "build repo has no refs"
+mapfile -t BUILD_REFS < <(grep -v -E '^runtime/[^/]+\.Debug/' <<<"$ALL_REFS")
+[ "${#BUILD_REFS[@]}" -gt 0 ] || die "build repo has no refs other than debug symbols"
 
 for ref in "${BUILD_REFS[@]}"; do
     if ! flatpak build-commit-from \
@@ -188,6 +193,15 @@ for ref in "${BUILD_REFS[@]}"; do
     fi
 done
 ok "imported ${#BUILD_REFS[@]} ref(s)"
+
+# Debug refs published before they were left out go too, whichever app they
+# belong to (after the first publish there are none left); --prune below then
+# drops their objects.
+CHANNEL_REFS=$(ostree --repo=. refs) || die "cannot list the channel's refs"
+for ref in $(grep -E '^runtime/[^/]+\.Debug/' <<<"$CHANNEL_REFS"); do
+    ostree --repo=. refs --delete "$ref" || die "failed to remove $ref from the channel"
+    ok "removed $ref"
+done
 
 # ----- regenerate channel metadata -----------------------------------------
 
@@ -315,6 +329,10 @@ channel_render_index
 # ----- final summary + signing ---------------------------------------------
 
 info "Regenerating AppStream summary and static deltas..."
+# --prune removes what no ref reaches any more; --prune-depth=2 keeps each
+# app's current build and the two before it, which is what an update's static
+# delta and a downgrade (flatpak update --commit, Flatpal) can go back to.
+# Without --prune the depth does nothing, and every build stayed for good.
 # The title/comment/homepage/icon go into the signed summary as xa.* keys, and
 # clients copy them into their local remote config on every metadata refresh.
 # Without them a remote keeps whatever title it was created with: the bundle
@@ -326,7 +344,8 @@ if ! flatpak build-update-repo \
     --homepage="$HWNHUB_HOMEPAGE" \
     --icon="$HWNHUB_ICON_URL" \
     --generate-static-deltas \
-    --prune-depth=3 \
+    --prune \
+    --prune-depth=2 \
     .; then
     die "flatpak build-update-repo failed"
 fi
