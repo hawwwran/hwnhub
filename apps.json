@@ -22,5 +22,14 @@
     "branch": "stable",
     "updated": "2026-11-27",
     "flatpakref": "com.hawwwran.notteams.flatpakref"
+  },
+  {
+    "app_id": "com.hawwwran.strumbook",
+    "kind": "apk",
+    "name": "StrumBook",
+    "version": "0.1.1",
+    "updated": "2026-11-28",
+    "version_code": "2",
+    "apk": "fdroid/repo/com.hawwwran.strumbook_2.apk"
   }
 ]

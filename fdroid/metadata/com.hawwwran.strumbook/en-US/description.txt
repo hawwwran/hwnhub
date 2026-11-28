@@ -1,0 +1,8 @@
+StrumBook keeps your songs with their chords on the phone and shows them without a connection.
+
+- Lyrics with the chords above the words, and chord diagrams for guitar and ukulele
+- Transpose a song, simplify its chords or pick another fingering
+- Autoscroll with adjustable speed; the screen stays on while a song is open
+- Song books to group songs, and sorting by title or by how often a song is played
+- Import a song from a PDF, or search web sources you configure and let an AI model extract the lyrics and chords (needs your own OpenAI API key)
+- Export and import of selected songs as a backup

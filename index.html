@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>hwnhub — a Flatpak channel</title>
+  <title>hwnhub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="icons/hwnhub-icon-32x32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/hwnhub-icon-192x192.png">
   <link rel="apple-touch-icon" href="icons/hwnhub-icon-192x192.png">
@@ -26,6 +26,7 @@
     h1 img { width: 3.5rem; height: 3.5rem; }
     h1 + p { color: color-mix(in srgb, currentColor 65%, transparent); margin-top: 0; }
     h2 { margin-top: 2.5rem; font-size: 1.15rem; }
+    h3 { margin-top: 1.75rem; font-size: 1rem; }
     .app {
       display: flex;
       align-items: baseline;
@@ -57,10 +58,10 @@
 </head>
 <body>
   <h1><img src="icons/hwnhub-icon-128x128.png" alt="">hwnhub</h1>
-  <p>A self-hosted Flatpak channel for hawwwran's apps.</p>
+  <p>A self-hosted channel for hawwwran's apps.</p>
 
-  <h2>Apps in this channel</h2>
-  <div id="apps">
+  <h2>Linux apps (Flatpak)</h2>
+  <div class="apps">
     <div class="app">
       <span class="app-name">Easy Player</span>
       <span class="app-version">0.1.0</span>
@@ -78,18 +79,48 @@
     </div>
   </div>
 
-  <h2>Adding the channel by hand</h2>
-  <p>Clicking any <code>.flatpakref</code> above does this for you. If you'd rather use the CLI:</p>
+  <h3>Adding the channel by hand</h3>
+  <p>Clicking any <code>install</code> link above does this for you. If you'd rather use the CLI:</p>
   <pre><code>flatpak remote-add --if-not-exists hwnhub \
   https://hawwwran.github.io/hwnhub/hwnhub.flatpakrepo</code></pre>
 
-  <h2>What is this?</h2>
+  <h3>How it works</h3>
   <p>
     Same mechanics as Flathub, smaller scale. Once you've installed one app from
     here, GNOME Software shows updates for it and any other app in this channel
     on its normal refresh cadence. The repo is GPG-signed; the public key is
     bundled into every <code>.flatpakref</code>, so trust is established at
     install time.
+  </p>
+
+  <h2>Android apps (F-Droid)</h2>
+  <div class="apps">
+    <div class="app">
+      <span class="app-name">StrumBook</span>
+      <span class="app-version">0.1.1</span>
+      <a class="app-ref" href="fdroid/repo/com.hawwwran.strumbook_2.apk">APK</a>
+    </div>
+  </div>
+
+  <h3>Adding the repo to a phone</h3>
+  <p>
+    Install an <a href="https://f-droid.org/">F-Droid</a> client, then open
+    <a href="https://fdroid.link/#https://hawwwran.github.io/hwnhub/fdroid/repo?fingerprint=9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94BD3568B71E5">this link</a> on the phone. The apps above then
+    show up in the client, which also updates them. To add the repo by hand,
+    give the client this address:
+  </p>
+  <pre><code>https://hawwwran.github.io/hwnhub/fdroid/repo</code></pre>
+  <p>
+    The repo's index is signed. The client shows the SHA-256 fingerprint of the
+    signing key when you add the repo; it should read:
+  </p>
+  <pre><code>9F 54 FF EC F5 AB 76 A0
+15 A7 1D 9C C8 1F 1F 02
+D0 DA B6 C3 CD 9F 92 8C
+70 D9 4B D3 56 8B 71 E5</code></pre>
+  <p>
+    An <code>APK</code> link above downloads that one version to install by
+    hand. Only an app installed through the client is kept up to date.
   </p>
 
   <p style="margin-top: 3rem; font-size: 0.85em; color: color-mix(in srgb, currentColor 50%, transparent);">

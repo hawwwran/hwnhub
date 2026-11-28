@@ -1,0 +1,10 @@
+- Song books to group songs
+- Sort songs by title or by play count
+- Import a song from a PDF, or share a PDF to StrumBook
+- Reformat a song's layout with AI and pick a version to keep
+- Backup: export and import selected songs and settings
+- Adjustable song text size
+- Long lines wrap, keeping chords above their syllables
+- Slower autoscroll range with a 0-100 speed control
+- Chord diagrams for C4/C2 (sus) and for power chords on ukulele
+- New icon, colours and launch screen
