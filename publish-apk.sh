@@ -193,25 +193,6 @@ fi
     || die "the APK is over $((MAX_APK_BYTES / 1024 / 1024)) MB, more than GitHub takes in one file"
 ok "$APP_ID $VERSION (build $VERSION_CODE), signed with the release key"
 
-# This build's release notes come as --changelog-file or with the metadata, as
-# changelogs/<versionCode>.txt. They are written anew for every release, so
-# notes over the limit are published cut rather than holding the release back.
-python3 - "$METADATA_DIR" "$VERSION_CODE" "$CHANGELOG_FILE" <<'PYEOF'
-import sys
-from pathlib import Path
-
-metadata_dir, code, changelog = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-notes = {path.relative_to(metadata_dir): path
-         for path in sorted(metadata_dir.glob(f"*/changelogs/{code}.txt"))}
-if changelog:
-    notes[Path("en-US/changelogs") / f"{code}.txt"] = Path(changelog)
-for name, path in notes.items():
-    length = len(path.read_text(encoding="utf-8").rstrip())
-    if length > 500:
-        print(f"  warning: {name} has {length} characters; "
-              "F-Droid shows the first 500 as what's new", file=sys.stderr)
-PYEOF
-
 WORK=$(mktemp -d)
 
 cleanup() {
@@ -264,10 +245,21 @@ cp "$APK" "fdroid/repo/$APK_NAME" || die "failed to copy the APK"
 # starts empty, so it has no cache), which leaves none behind for a removed APK.
 # The same goes for the graphics it copies out of this app's metadata.
 rm -rf fdroid/repo/icons fdroid/repo/icons-* "fdroid/repo/$APP_ID"
+# fdroid serves a store graphic under a name with its hash (icon_<sha256>.png),
+# made as a hard link to icon.png, and deletes such a file on the next run when
+# it is not a hard link of its base any more, taking it for stale. A checkout
+# never has hard links, so every other app's hashed graphic would be deleted
+# while the index still names it. They are removed here; fdroid makes them
+# again, unchanged, from the base files.
+find fdroid/repo -mindepth 3 -maxdepth 3 -type f \
+    \( -name 'icon_*' -o -name 'featureGraphic_*' -o -name 'promoGraphic_*' -o -name 'tvBanner_*' \) \
+    -delete
 
 rm -rf "fdroid/metadata/$APP_ID"
 mkdir -p "fdroid/metadata/$APP_ID"
-cp -R "$METADATA_DIR"/. "fdroid/metadata/$APP_ID/" || die "failed to copy the metadata"
+# -L: a symlinked file arrives as a plain copy, so nothing below can write
+# through it into the app's own tree.
+cp -RL "$METADATA_DIR"/. "fdroid/metadata/$APP_ID/" || die "failed to copy the metadata"
 if [ ! -f "fdroid/metadata/$APP_ID/en-US/title.txt" ] && [ ! -f "fdroid/metadata/$APP_ID/en-US/name.txt" ]; then
     printf '%s\n' "$APP_NAME" > "fdroid/metadata/$APP_ID/en-US/title.txt"
 fi
@@ -275,6 +267,40 @@ if [ -s "$CHANGELOG_FILE" ]; then
     mkdir -p "fdroid/metadata/$APP_ID/en-US/changelogs"
     cp "$CHANGELOG_FILE" "fdroid/metadata/$APP_ID/en-US/changelogs/$VERSION_CODE.txt"
 fi
+# This build's release notes come as --changelog-file or with the metadata, as
+# changelogs/<versionCode>.txt. They are usually Markdown (they also go to a
+# GitHub release), and the F-Droid client shows them as plain text: `code`
+# keeps its text as it is, **bold** loses its marks, [text](link) becomes
+# "text (link)". Bullets stay. Notes over the limit are published cut rather
+# than holding the release back.
+python3 - "fdroid/metadata/$APP_ID" "$VERSION_CODE" <<'PYEOF' || die "failed to prepare the release notes"
+import re
+import sys
+from pathlib import Path
+
+LINK = re.compile(r"\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)")
+# Only ** that opens before a word and closes after one: 2**10 stays as it is.
+BOLD = re.compile(r"(?<![\w*])\*\*(?=\S)(.+?)(?<=\S)\*\*(?![\w*])")
+
+
+def plain(text):
+    parts = re.split(r"(`[^`\n]*`)", text)
+    for i, part in enumerate(parts):
+        if i % 2:
+            parts[i] = part[1:-1]
+        else:
+            parts[i] = BOLD.sub(r"\1", LINK.sub(r"\1 (\2)", part))
+    return "".join(parts)
+
+
+metadata_dir, code = Path(sys.argv[1]), sys.argv[2]
+for path in sorted(metadata_dir.glob(f"*/changelogs/{code}.txt")):
+    text = plain(path.read_text(encoding="utf-8"))
+    path.write_text(text, encoding="utf-8")
+    if len(text.rstrip()) > 500:
+        print(f"  warning: {path.relative_to(metadata_dir)} has {len(text.rstrip())} characters; "
+              "F-Droid shows the first 500 as what's new", file=sys.stderr)
+PYEOF
 
 # Written as JSON, which YAML reads as it is: no value needs quoting rules
 # (a version like 0.10 would otherwise be read as the number 0.1).
@@ -345,13 +371,15 @@ channel_register_app apk "$APP_ID" "$APP_NAME" "$VERSION" \
 # fdroid leaves an APK it does not accept out of the index and still exits 0,
 # and it scans every app's APK again on each run: the index has to serve this
 # build, and each other Android app in apps.json at the build listed there.
+# Every file the index names (APKs, icons, graphics) has to be there too.
 INDEX_NOTE=$(python3 - "$APP_ID" "$CERT_SHA256" <<'PYEOF'
 import json
 import sys
 from pathlib import Path
 
 app_id, cert = sys.argv[1:3]
-packages = json.loads(Path("fdroid/repo/index-v2.json").read_text())["packages"]
+index = json.loads(Path("fdroid/repo/index-v2.json").read_text())
+packages = index["packages"]
 registered = {a["app_id"]: int(a["version_code"])
               for a in json.loads(Path("apps.json").read_text()) if a.get("kind") == "apk"}
 served = {name: sorted(v["manifest"]["versionCode"] for v in package["versions"].values())
@@ -363,6 +391,24 @@ for name in sorted(registered.keys() | served.keys()):
         print(f"  {name}: apps.json lists build {registered.get(name)}, the index serves {served.get(name)}",
               file=sys.stderr)
         wrong = True
+
+
+def file_entries(node):
+    if isinstance(node, dict):
+        if isinstance(node.get("name"), str) and "sha256" in node:
+            yield node
+        for value in node.values():
+            yield from file_entries(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from file_entries(value)
+
+
+for entry in file_entries(index):
+    path = Path("fdroid/repo") / entry["name"].lstrip("/")
+    if not path.is_file() or path.stat().st_size != entry.get("size", path.stat().st_size):
+        print(f"  the index names {entry['name']}, which is not in fdroid/repo as listed", file=sys.stderr)
+        wrong = True
 if wrong:
     sys.exit(1)
 
@@ -373,7 +419,7 @@ if cert not in signers:
 if "icon" not in packages[app_id]["metadata"]:
     print("no-icon")
 PYEOF
-) || die "the F-Droid index does not serve what apps.json lists (see fdroid's output above); nothing was committed"
+) || die "the F-Droid index does not match apps.json or names a missing file (see above); nothing was committed"
 ok "index signed, $APK_NAME is the served version"
 # fdroid takes the icon out of an APK only when the launcher icon is a PNG. A
 # release build's is usually an adaptive (XML) one.
