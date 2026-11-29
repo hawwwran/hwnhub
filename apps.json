@@ -33,6 +33,15 @@
     "flatpakref": "com.hawwwran.notteams.flatpakref"
   },
   {
+    "app_id": "com.hawwwran.photosonthisday",
+    "kind": "apk",
+    "name": "On This Day",
+    "version": "1.1.1",
+    "updated": "2026-11-29",
+    "version_code": "8",
+    "apk": "fdroid/repo/com.hawwwran.photosonthisday_8.apk"
+  },
+  {
     "app_id": "com.hawwwran.strumbook",
     "kind": "apk",
     "name": "StrumBook",

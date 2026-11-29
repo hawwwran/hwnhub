@@ -1,0 +1,14 @@
+{
+  "AllowedAPKSigningKeys": "8e89324e6a25e72d0e1f2d0b7f966a39bfa0fb1b335931db800674d04d94e75c",
+  "CurrentVersion": "1.1.1",
+  "CurrentVersionCode": 8,
+  "Builds": [
+    {
+      "versionName": "1.1.1",
+      "versionCode": 8
+    }
+  ],
+  "Categories": [
+    "Multimedia"
+  ]
+}
