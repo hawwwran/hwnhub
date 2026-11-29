@@ -16,6 +16,15 @@
     "flatpakref": "io.github.hawwwran.flatpal.flatpakref"
   },
   {
+    "app_id": "com.hawwwran.mtgscanner",
+    "kind": "apk",
+    "name": "MTG Scanner",
+    "version": "1.0.0",
+    "updated": "2026-11-29",
+    "version_code": "3",
+    "apk": "fdroid/repo/com.hawwwran.mtgscanner_3.apk"
+  },
+  {
     "app_id": "com.hawwwran.notteams",
     "name": "NotTeams",
     "version": "0.2.1",

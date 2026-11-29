@@ -1,0 +1,9 @@
+- Scans cards with the camera into decks and binders
+- Cardmarket and TCGplayer prices in EUR, USD, GBP or CZK
+- Price history charts for cards, decks and the collection
+- Deck parts: commander, main, side, maybe, tokens
+- Deck legality for 13 formats
+- Add cards by name; set a card's printing, language and copies
+- Import Forge .dck decks; export decklists and backups
+- Deck covers, search, sorting and a bin for deleted cards
+- Updates itself; also in the hwnhub F-Droid repo

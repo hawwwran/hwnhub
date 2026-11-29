@@ -1,0 +1,8 @@
+MTG Scanner recognises Magic: The Gathering cards from the camera and keeps your collection on the phone.
+
+- Scanning: point the camera at cards one after another; each card is added once, with the exact printing read off its bottom line, or picked by title, small print and picture when that line is not there. Foil, language and the number of copies can be set per card.
+- Decks and binders: commander, main, sideboard and maybe parts; legality checks for Standard, Pioneer, Modern, Legacy, Vintage, Pauper, Premodern, Commander and its variants; decklists for Arena and Moxfield; Forge .dck import.
+- Prices: Cardmarket (EUR) and TCGplayer (USD) in the currency you pick. Every price the app gets is kept, so a card shows its price history, and a deck, a binder or the whole collection its value over time.
+- Backups: a full backup is a ZIP of everything, photos and price history included; it imports on another phone or into a fresh install.
+
+Needs Android 12 or newer on a 64-bit ARM phone.

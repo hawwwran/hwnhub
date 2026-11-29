@@ -1,0 +1,14 @@
+{
+  "AllowedAPKSigningKeys": "be3b7f2a3bec9d4a21a0c39f96578b47ccd59fe4b25c059d61b4d7f0380d30b5",
+  "CurrentVersion": "1.0.0",
+  "CurrentVersionCode": 3,
+  "Builds": [
+    {
+      "versionName": "1.0.0",
+      "versionCode": 3
+    }
+  ],
+  "Categories": [
+    "Games"
+  ]
+}
