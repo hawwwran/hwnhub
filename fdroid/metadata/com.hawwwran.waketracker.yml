@@ -1,0 +1,14 @@
+{
+  "AllowedAPKSigningKeys": "c7fbc7b638dae180feb759a0fc47cf7e14cb54efed1966d7c080401052ac12a3",
+  "CurrentVersion": "0.2.0",
+  "CurrentVersionCode": 2,
+  "Builds": [
+    {
+      "versionName": "0.2.0",
+      "versionCode": 2
+    }
+  ],
+  "Categories": [
+    "System"
+  ]
+}

@@ -49,5 +49,14 @@
     "updated": "2026-11-28",
     "version_code": "2",
     "apk": "fdroid/repo/com.hawwwran.strumbook_2.apk"
+  },
+  {
+    "app_id": "com.hawwwran.waketracker",
+    "kind": "apk",
+    "name": "Wake Tracker",
+    "version": "0.2.0",
+    "updated": "2026-11-29",
+    "version_code": "2",
+    "apk": "fdroid/repo/com.hawwwran.waketracker_2.apk"
   }
 ]

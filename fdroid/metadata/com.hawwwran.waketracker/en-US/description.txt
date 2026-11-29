@@ -1,0 +1,7 @@
+Wake Tracker shows when the phone's screen was on: a total for every day, the first and the last time of the day, and summaries per day, week, workweek and weekend. The record is read-only: nothing in the app edits or deletes what was recorded.
+
+- Recording: Android writes every screen-on and screen-off into its usage log (the one behind Digital Wellbeing) and keeps it for about ten days. The app copies that log into its own database, so it needs no service running and no permanent notification, and a phone that puts apps to sleep loses nothing. On first start it takes over what the log already holds.
+- Reading: each day as a chart and every stretch as a line; weeks with a line per day and their averages. A day can start at 4:00 or another hour, so an evening past midnight stays one day. Wakes where the phone was not unlocked (a notification, a glance at the clock) count or not, as you choose.
+- Sharing: a phone can share its record with other phones, end-to-end encrypted, through a relay: one PHP script from the app's repository, on any web host. The relay cannot read what it stores. Off until a relay's address is entered.
+
+Needs the "usage access" permission, which the app asks for on first start, and Android 10 or newer.

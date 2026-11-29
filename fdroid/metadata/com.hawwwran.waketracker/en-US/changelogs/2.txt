@@ -1,0 +1,2 @@
+- If Android greys out the usage access switch, as it does for apps installed from a downloaded file, the first screen and the settings page now explain how to turn on "Allow restricted settings" and open the app's page in the system settings.
+- Wake Tracker can now be installed and updated from the hwnhub F-Droid repo, alongside the GitHub releases.
