@@ -1,0 +1,2 @@
+- On This Day can now be installed and updated with an F-Droid client from the hwnhub F-Droid repository. GitHub releases continue, and the app's own update check still uses them.
+- The update dialog now shows only the new version number. It no longer shows the release page text, which included Markdown symbols and download instructions.
