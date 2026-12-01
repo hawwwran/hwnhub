@@ -45,10 +45,10 @@
     "app_id": "com.hawwwran.shushly",
     "kind": "apk",
     "name": "Shushly",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "updated": "2026-12-01",
-    "version_code": "2",
-    "apk": "fdroid/repo/com.hawwwran.shushly_2.apk"
+    "version_code": "3",
+    "apk": "fdroid/repo/com.hawwwran.shushly_3.apk"
   },
   {
     "app_id": "com.hawwwran.solardog",

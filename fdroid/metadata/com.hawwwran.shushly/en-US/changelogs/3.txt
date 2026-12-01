@@ -1,0 +1,1 @@
+- New app icon: a quilted bell picture, shown on the home screen and in the F-Droid listing. Themed icons on Android 13 and later keep the plain white bell.
