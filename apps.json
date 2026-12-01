@@ -51,6 +51,15 @@
     "apk": "fdroid/repo/com.hawwwran.shushly_2.apk"
   },
   {
+    "app_id": "com.hawwwran.solardog",
+    "kind": "apk",
+    "name": "SolarDog",
+    "version": "0.1.0",
+    "updated": "2026-12-01",
+    "version_code": "2",
+    "apk": "fdroid/repo/com.hawwwran.solardog_2.apk"
+  },
+  {
     "app_id": "com.hawwwran.strumbook",
     "kind": "apk",
     "name": "StrumBook",

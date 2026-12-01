@@ -1,0 +1,1 @@
+A Sofar hybrid inverter on the home network, with a summer and a winter mode

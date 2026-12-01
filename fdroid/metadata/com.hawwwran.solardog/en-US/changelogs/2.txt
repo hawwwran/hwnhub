@@ -1,0 +1,7 @@
+- Finds inverters on the Wi-Fi or by address, also over a VPN
+- Live power flow between sun, house, battery and grid, with battery charge and health
+- Totals since installation and the inverter's event list
+- Backups of the inverter's configuration, to save or share
+- Shows the battery's summer or winter mode and switches it, after a backup
+- Warnings of inverter faults and a battery that does not answer
+- Czech or English, chosen in the app's settings
