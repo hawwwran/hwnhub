@@ -1,0 +1,2 @@
+- Checks the inverter's Recovery Discharge Buffer (off-grid). This sets how far the sun must recharge the battery before the house gets power again after a grid outage has run it down. If it differs from yours, the app shows how to change it on the inverter's display. The suggested value is 10 %.
+- Each inverter's settings have a new "Recovery after an outage" choice (5–50 %). "Keep the buffer" keeps the inverter's current value instead.

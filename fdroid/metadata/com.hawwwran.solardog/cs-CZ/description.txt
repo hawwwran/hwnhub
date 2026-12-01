@@ -5,7 +5,7 @@ SolarDog ukazuje domácí fotovoltaiku s hybridním střídačem Sofar HYD-3PH, 
 - Dnes a od instalace: vyrobeno, spotřebováno, nakoupeno, dodáno do sítě, do baterie a z baterie, a hodiny výroby a provozu.
 - Vlastní seznam posledních událostí střídače, s vysvětlením tam, kde je kód známý.
 - Léto a zima: každý režim nastaví spodní hranici, na kterou se baterie kolem poledne dobije (pravidlo časového řízení střídače). Ve výchozím nastavení léto dobíjí na 30 % mezi 10:00 a 14:00, zima na 35 % mezi 09:00 a 15:00. Obojí jde u každého střídače změnit.
-- Kontrola hranice vybíjení: SolarDog doporučuje nechat dům vybíjet baterii až do 20 %, protože spodní hranice ji každý den dobije, a ukáže, jak to jednou nastavit na displeji střídače.
+- Kontrola nastavení vybíjení: SolarDog doporučuje nechat dům vybíjet baterii až do 20 %, protože spodní hranice ji každý den dobije, a rezervu 10 % po výpadku sítě (lze změnit), a ukáže, jak to jednou nastavit na displeji střídače.
 - Než se cokoli zapíše, celé nastavení střídače se zálohuje do telefonu a každý zápis se zpětně přečte a zkontroluje. Zálohy jde uložit do souboru nebo sdílet.
 - Logger v domácí Wi-Fi najde sám, nebo podle jeho adresy, což funguje i přes VPN do domácí sítě.
 - Bez cloudu a bez účtu: telefon mluví přímo s loggerem a nic neopouští domácí síť.

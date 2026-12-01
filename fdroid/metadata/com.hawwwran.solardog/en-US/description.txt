@@ -5,7 +5,7 @@ SolarDog shows a home solar plant with a Sofar HYD-3PH hybrid inverter, its batt
 - Today and since installation: produced, used, bought, fed into the grid, into and out of the battery, and the hours generating and in service.
 - The inverter's own list of its last events, explained where the code is known.
 - Summer and winter: each sets the floor the battery is charged back to in a window around midday (the inverter's time-of-use rule). By default summer charges to 30 % between 10:00 and 14:00, winter to 35 % between 09:00 and 15:00. Both can be changed for each inverter.
-- The discharge stop checked: SolarDog recommends letting the house use the battery down to 20 %, as the floor charges it back every day, and shows how to set that once on the inverter's display.
+- The discharge settings checked: SolarDog recommends letting the house use the battery down to 20 %, as the floor charges it back every day, and a buffer of 10 % after a grid outage (changeable), and shows how to set them once on the inverter's display.
 - Before anything is written, the inverter's whole configuration is backed up on the phone, and every write is read back and checked. Backups can be saved to a file or shared.
 - Finds the logger on the home Wi-Fi by itself, or by its address, which also works through a VPN into the home network.
 - No cloud and no account: the phone talks to the logger directly, and nothing leaves the home network.
