@@ -54,10 +54,10 @@
     "app_id": "com.hawwwran.solardog",
     "kind": "apk",
     "name": "SolarDog",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "updated": "2026-12-01",
-    "version_code": "2",
-    "apk": "fdroid/repo/com.hawwwran.solardog_2.apk"
+    "version_code": "3",
+    "apk": "fdroid/repo/com.hawwwran.solardog_3.apk"
   },
   {
     "app_id": "com.hawwwran.strumbook",

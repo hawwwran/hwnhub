@@ -1,0 +1,1 @@
+- The steps for setting the discharge stop on the inverter's display now use the names the display shows, "Depth of Discharge (off-grid)" and "Depth of Discharge (on-grid)", instead of the names from the user manual. They also say to leave "Recovery Discharge Buffer (off-grid)" as it is.
