@@ -1,0 +1,15 @@
+Shushly keeps the phone quiet and plays a sound only when a notification looks important.
+
+- A quiet mode of its own: Shushly switches on a Do Not Disturb rule that belongs to it and leaves your own Do Not Disturb settings as they are. Notification and system sounds are muted; calls, alarms and media still play.
+- A sound, not another notification: when a notification is judged important, Shushly plays a tone at the alarm volume. The notification itself already sits in the shade.
+- Judged by an AI model, with your own OpenAI API key: the app's name and the notification's title and text go from the phone straight to OpenAI, with no server in between. The key is stored encrypted on the phone. Without a working key, or when OpenAI cannot be reached, a notification sounds rather than being lost.
+- Not sent to the AI: calls, alarms, the clock, authenticator and wallet apps and one-time codes are left alone, and ongoing notifications are ignored.
+- Per app: choose which apps Shushly watches, and which ones always sound without asking the AI.
+- Teach it: mark a decision in the history as wrong within three hours and the AI writes a short, general note for that app, which goes with every later request about it. The notes are listed in the app and can be deleted.
+- Only while the phone is locked, if you want: while you use the phone the quiet mode steps aside and notifications sound as they normally do.
+- Dead silent: one switch that mutes notifications, calls and alarms alike, for a theatre or a meeting. Shushly plays nothing while it is on.
+- A Quick Settings tile to switch the quiet mode on and off.
+
+The decision history stays on the phone for 30 days and holds no notification text.
+
+Needs notification access and Do Not Disturb access, which the app asks for on first start, and Android 12 or newer.

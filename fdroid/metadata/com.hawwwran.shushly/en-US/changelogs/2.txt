@@ -1,0 +1,8 @@
+- Smart Quiet Mode mutes notifications; calls, alarms and music still play.
+- An AI model, with your own OpenAI API key, picks which notifications play a sound; if it can't answer, they sound.
+- Pick which apps the AI judges and which always sound.
+- Mark a decision wrong to teach the AI about that app.
+- By default, Quiet Mode is off while you use the phone.
+- Dead silent mode mutes even calls and alarms.
+- A repeated notification sounds only once.
+- Choose the alert sound and volume.

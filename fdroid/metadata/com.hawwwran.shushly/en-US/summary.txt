@@ -1,0 +1,1 @@
+Quiet mode that sounds only for notifications an AI judges important
