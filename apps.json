@@ -36,10 +36,10 @@
     "app_id": "com.hawwwran.photosonthisday",
     "kind": "apk",
     "name": "On This Day",
-    "version": "1.2.0",
-    "updated": "2026-11-29",
-    "version_code": "9",
-    "apk": "fdroid/repo/com.hawwwran.photosonthisday_9.apk"
+    "version": "1.2.1",
+    "updated": "2026-12-02",
+    "version_code": "10",
+    "apk": "fdroid/repo/com.hawwwran.photosonthisday_10.apk"
   },
   {
     "app_id": "com.hawwwran.shushly",
