@@ -2,12 +2,14 @@
 
 # hwnhub
 
-A self-hosted channel for `hawwwran`'s apps, in two formats:
+A self-hosted channel for `hawwwran`'s apps, in three formats:
 
 - **Linux:** a Flatpak remote. Install one app from here and the rest show up in
   GNOME Software's search automatically.
 - **Android:** an F-Droid repo. Add it to an F-Droid client once, and the client
   lists the apps and keeps them updated.
+- **Chrome:** extensions that come with an app. The app sets one up, and Chrome
+  keeps it updated from here.
 
 - Channel URL: <https://hawwwran.github.io/hwnhub/>
 - F-Droid repo: <https://hawwwran.github.io/hwnhub/fdroid/repo>
@@ -20,13 +22,15 @@ This repo carries the **tooling** on `main` and the **served channel** on
 
 | Branch     | Contents                                                                   | Who reads it        |
 |------------|----------------------------------------------------------------------------|---------------------|
-| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
-| `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), `apps.json`, `index.html` | End users via Pages |
+| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
+| `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), Chrome extensions (`chrome/`), `apps.json`, `index.html` | End users via Pages |
 
 On `gh-pages` the Flatpak side sits at the root and the Android side under
 `fdroid/`: `fdroid/repo/` is what phones read (APKs, icons, the signed index),
 `fdroid/metadata/` holds each app's texts, which `fdroid` needs to rebuild the
-index for every app whenever one of them is published.
+index for every app whenever one of them is published. Each Chrome extension
+has a folder `chrome/<app-id>/` with its CRX and `updates.xml`, the update
+manifest Chrome reads.
 
 ## Installing an app from this channel
 
@@ -58,6 +62,20 @@ repo. It should read:
 ```
 9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94BD3568B71E5
 ```
+
+### Chrome
+
+An extension is set up by its app. On Linux, Chrome takes an extension from
+outside the Chrome Web Store when a file
+`/usr/share/google-chrome/extensions/<extension-id>.json` names its update
+manifest:
+
+```json
+{ "external_update_url": "https://hawwwran.github.io/hwnhub/chrome/<app-id>/updates.xml" }
+```
+
+Chrome installs it at its next start and then looks for updates at that
+address on its own schedule.
 
 ## Publishing a new release
 
@@ -127,10 +145,54 @@ Before its first publish an app needs:
    registered installs on a certified phone only through Android's "advanced
    flow" or over adb.
 
+### Chrome extension
+
+Run `./publish-crx.sh` from a clone of `main` with a CRX that is already packed
+and signed with the extension's own key:
+
+```
+./publish-crx.sh \
+  --crx /path/to/tasket-0.2.0.crx \
+  --app-id com.hawwwran.tasket \
+  --app-name "Tasket" \
+  --version 0.2.0 \
+  --extension-id <the id the extension's key gives it>
+```
+
+It checks every signature in the CRX, and that it is that extension, at that
+version, with the channel's update manifest as its `update_url`. It refuses a
+version lower than the published one, and different contents under the
+published version: Chrome only installs a higher version. It then replaces the
+extension's previous CRX, writes `updates.xml` with the new one's SHA-256, and
+commits to `gh-pages`. Like the other scripts it pushes only with `--push`.
+
+`lib/crx.py pack` makes the CRX from the extension's built folder;
+`google-chrome --pack-extension=<folder> --pack-extension-key=<key>` makes the
+same kind of package.
+
+#### A new Chrome extension
+
+Before its first publish an extension needs:
+
+1. Its own key, made once and backed up, outside the app's repository:
+
+   ```bash
+   (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out extension-key.pem)
+   python3 lib/crx.py id extension-key.pem   # the extension id, for --extension-id
+   ```
+
+   The key decides the extension's id. Chrome takes an update only from a
+   package with the same id, so losing the key means a new extension that
+   every machine has to install again.
+2. In its manifest, `"update_url":
+   "https://hawwwran.github.io/hwnhub/chrome/<app-id>/updates.xml"`. Without
+   it Chrome looks for updates in the Chrome Web Store, which does not know the
+   extension.
+
 ### Squashing the history of gh-pages
 
-Every publish adds a commit to `gh-pages`, and what it replaces (an old APK, a
-pruned Flatpak build) stays in the history, which every release script clones.
+Every publish adds a commit to `gh-pages`, and what it replaces (an old APK or
+CRX, a pruned Flatpak build) stays in the history, which every release script clones.
 Now and then, cut it back to one commit holding the current files:
 
 ```
@@ -218,3 +280,12 @@ No per-update user action. Same UX as Flathub.
    sees a higher `versionCode` than the installed one.
 3. The client offers the update, or installs it without asking where Android
    and the client allow that for apps the client installed itself.
+
+### Chrome
+
+1. `publish-crx.sh` puts the new CRX into `chrome/<app-id>/` on `gh-pages` and
+   points `updates.xml` at it.
+2. Chrome reads the `update_url` of each extension every few hours and sees a
+   higher version than the installed one.
+3. It downloads the CRX, checks that it is signed with the extension's key,
+   and installs it without asking.

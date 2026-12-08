@@ -104,6 +104,26 @@
   </p>
 <!-- /android -->
 
+<!-- chrome -->
+  <h2>Chrome extensions</h2>
+  <div class="apps">
+@CHROME_APPS@
+  </div>
+
+  <h3>How they are installed</h3>
+  <p>
+    Each extension comes with its app, which sets it up. On Linux, Chrome takes
+    an extension from outside the Chrome Web Store when a file
+    <code>/usr/share/google-chrome/extensions/&lt;extension id&gt;.json</code>
+    names its update manifest here, and keeps it updated from there:
+  </p>
+  <pre><code>{ "external_update_url": "https://hawwwran.github.io/hwnhub/chrome/&lt;app id&gt;/updates.xml" }</code></pre>
+  <p>
+    A <code>CRX</code> link above downloads the package. Chrome does not
+    install one opened from a web page.
+  </p>
+<!-- /chrome -->
+
   <p style="margin-top: 3rem; font-size: 0.85em; color: color-mix(in srgb, currentColor 50%, transparent);">
     Tooling lives at <a href="https://github.com/hawwwran/hwnhub">github.com/hawwwran/hwnhub</a>.
   </p>

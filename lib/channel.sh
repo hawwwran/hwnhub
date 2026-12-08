@@ -1,11 +1,12 @@
 # The channel side of a publish: the gh-pages worktree, the app registry
 # (apps.json), the landing page, and the commit and push that end a publish.
 #
-# Sourced by publish.sh (Flatpak) and publish-apk.sh (Android), which each own
-# what is specific to their format. The caller sets HWNHUB_REPO_DIR to the root
-# of the hwnhub clone before sourcing. The functions that work on the served
-# files (channel_register_app, channel_copy_icons, channel_render_index) expect
-# the gh-pages worktree as the current directory.
+# Sourced by publish.sh (Flatpak), publish-apk.sh (Android) and publish-crx.sh
+# (Chrome extensions), which each own what is specific to their format. The
+# caller sets HWNHUB_REPO_DIR to the root of the hwnhub clone before sourcing.
+# The functions that work on the served files (channel_register_app,
+# channel_copy_icons, channel_render_index) expect the gh-pages worktree as the
+# current directory.
 
 HWNHUB_REMOTE_URL="https://hawwwran.github.io/hwnhub/"
 # The F-Droid repo's address is what phones store: changing it means adding the
@@ -126,9 +127,10 @@ channel_close_worktree() {
 
 # channel_register_app KIND APP_ID NAME VERSION [KEY=VALUE ...]
 # Puts the app into apps.json, replacing its previous entry of the same KIND
-# (the package format, "flatpak" or "apk"): one app id may be published in more
-# than one format. The KEY=VALUE pairs are what only that format has (branch
-# and flatpakref; version_code and apk).
+# (the package format, "flatpak", "apk" or "chrome"): one app id may be
+# published in more than one format. The KEY=VALUE pairs are what only that
+# format has (branch and flatpakref; version_code and apk; extension_id, crx
+# and update_url).
 channel_register_app() {
     [ -f apps.json ] || echo '[]' > apps.json
 
@@ -184,7 +186,7 @@ apps = json.loads(Path("apps.json").read_text())
 
 # What an app of each format links to: the apps.json key and the link's text.
 # Entries from before "kind" was recorded are all Flatpaks.
-LINKS = {"flatpak": ("flatpakref", "install"), "apk": ("apk", "APK")}
+LINKS = {"flatpak": ("flatpakref", "install"), "apk": ("apk", "APK"), "chrome": ("crx", "CRX")}
 
 
 def app_list(kind):
@@ -218,10 +220,14 @@ page = Path(tmpl_path).read_text()
 if not Path("fdroid/repo/entry.jar").exists():
     page = re.sub(r"<!-- android -->.*?<!-- /android -->\n", "", page, flags=re.S)
 page = re.sub(r"<!-- /?android -->\n", "", page)
+if not any(app.get("kind") == "chrome" for app in apps):
+    page = re.sub(r"<!-- chrome -->.*?<!-- /chrome -->\n", "", page, flags=re.S)
+page = re.sub(r"<!-- /?chrome -->\n", "", page)
 
 page = (page
         .replace("@FLATPAK_APPS@", app_list("flatpak"))
         .replace("@ANDROID_APPS@", app_list("apk"))
+        .replace("@CHROME_APPS@", app_list("chrome"))
         .replace("@FDROID_ADD_LINK@", html.escape(add_link))
         .replace("@FDROID_URL@", html.escape(fdroid_url))
         .replace("@FDROID_FINGERPRINT@", spaced_fingerprint))

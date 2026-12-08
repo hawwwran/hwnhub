@@ -3,7 +3,7 @@
 # current files.
 #
 # Every publish commits the channel's files to gh-pages, and a file a later
-# publish replaces (an old APK, an old Flatpak build) stays in the history.
+# publish replaces (an old APK or CRX, an old Flatpak build) stays in the history.
 # Release scripts clone that history on every release, so it is cut back now
 # and then by hand: what the channel serves does not change, only the commits
 # behind it go.
@@ -15,7 +15,7 @@
 # The push is a force-push with a lease on the commit read at the start, so a
 # release that pushed gh-pages in between makes it fail instead of being lost.
 # Clones with a local gh-pages branch from before the squash cannot publish
-# from it any more (publish.sh and publish-apk.sh say so); this clone's own
+# from it any more (the publish scripts say so); this clone's own
 # branch is moved to the new commit.
 
 set -u

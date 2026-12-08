@@ -7,3 +7,4 @@ work/
 
 # Local working notes and handoffs, never committed.
 temp/
+__pycache__/
