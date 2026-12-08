@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+  <app appid="fkhengkdpbohahkncljcfggaegpphmbe">
+    <updatecheck codebase="https://hawwwran.github.io/hwnhub/chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.1.0.crx" version="0.1.0" hash_sha256="85af4b935640a3f588b7e644105807e95ce40c204700565bc30dc6ef4a04e0bc" />
+  </app>
+</gupdate>
