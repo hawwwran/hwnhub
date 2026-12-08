@@ -70,6 +70,15 @@
     "apk": "fdroid/repo/com.hawwwran.strumbook_2.apk"
   },
   {
+    "app_id": "com.hawwwran.tasket",
+    "kind": "flatpak",
+    "name": "Tasket",
+    "version": "0.1.0",
+    "updated": "2026-12-08",
+    "branch": "stable",
+    "flatpakref": "com.hawwwran.tasket.flatpakref"
+  },
+  {
     "app_id": "com.hawwwran.waketracker",
     "kind": "apk",
     "name": "Wake Tracker",
