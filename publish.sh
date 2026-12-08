@@ -47,6 +47,11 @@ PUSH=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --source-dir|--manifest|--app-id|--app-name|--version|--gpg-key|--prebuilt-repo|\
+        --branch)
+            [ $# -ge 2 ] || die "$1 needs a value" ;;
+    esac
+    case "$1" in
         --source-dir)     SOURCE_DIR="$2";    shift 2 ;;
         --manifest)       MANIFEST="$2";      shift 2 ;;
         --app-id)         APP_ID="$2";        shift 2 ;;

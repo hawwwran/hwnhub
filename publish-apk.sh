@@ -56,6 +56,11 @@ PUSH=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --apk|--app-id|--app-name|--version|--cert-sha256|--metadata-dir|--changelog-file|\
+        --category|--license|--fdroid-key-dir)
+            [ $# -ge 2 ] || die "$1 needs a value" ;;
+    esac
+    case "$1" in
         --apk)             APK="$2";            shift 2 ;;
         --app-id)          APP_ID="$2";         shift 2 ;;
         --app-name)        APP_NAME="$2";       shift 2 ;;
