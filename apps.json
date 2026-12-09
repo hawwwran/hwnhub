@@ -71,22 +71,22 @@
   },
   {
     "app_id": "com.hawwwran.tasket",
-    "kind": "chrome",
-    "name": "Tasket",
-    "version": "0.1.1",
-    "updated": "2026-12-08",
-    "extension_id": "fkhengkdpbohahkncljcfggaegpphmbe",
-    "crx": "chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.1.1.crx",
-    "update_url": "https://hawwwran.github.io/hwnhub/chrome/com.hawwwran.tasket/updates.xml"
-  },
-  {
-    "app_id": "com.hawwwran.tasket",
     "kind": "flatpak",
     "name": "Tasket",
     "version": "0.2.0",
     "updated": "2026-12-09",
     "branch": "stable",
     "flatpakref": "com.hawwwran.tasket.flatpakref"
+  },
+  {
+    "app_id": "com.hawwwran.tasket",
+    "kind": "chrome",
+    "name": "Tasket",
+    "version": "0.2.0",
+    "updated": "2026-12-09",
+    "extension_id": "fkhengkdpbohahkncljcfggaegpphmbe",
+    "crx": "chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.2.0.crx",
+    "update_url": "https://hawwwran.github.io/hwnhub/chrome/com.hawwwran.tasket/updates.xml"
   },
   {
     "app_id": "com.hawwwran.waketracker",
