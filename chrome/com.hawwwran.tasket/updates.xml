@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
   <app appid="fkhengkdpbohahkncljcfggaegpphmbe">
-    <updatecheck codebase="https://hawwwran.github.io/hwnhub/chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.3.0.crx" version="0.3.0" hash_sha256="0dabdbc66171aba60eac3bd1b36c45f4a85eb4f34cb76c6dac5fa41cfb254d9e" />
+    <updatecheck codebase="https://hawwwran.github.io/hwnhub/chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.4.0.crx" version="0.4.0" hash_sha256="73418688279f0e74d171a70675a083b7405015d5be49153454cd6687a89aab0a" />
   </app>
 </gupdate>
