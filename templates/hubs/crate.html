@@ -1,0 +1,25 @@
+      <h2>Rust crates</h2>
+      <div class="items">
+@ITEMS@
+      </div>
+
+      <h3>Using a crate</h3>
+      <p>
+        Name the registry once, in the project's <code>.cargo/config.toml</code>
+        or in <code>~/.cargo/config.toml</code>:
+      </p>
+      <pre><code>[registries.@REGISTRY_NAME@]
+index = "@CARGO_INDEX@"</code></pre>
+      <p>
+        Then put the line under a crate above into the
+        <code>[dependencies]</code> of <code>Cargo.toml</code>.
+      </p>
+
+      <h3>How it works</h3>
+      <p>
+        A Cargo registry made of plain files. Cargo reads the index from the
+        address above and checks every download against the SHA-256 the index
+        gives for it. A published version is never replaced, so a
+        <code>Cargo.lock</code> keeps naming the same file. There is no search:
+        <code>cargo search</code> finds nothing here.
+      </p>

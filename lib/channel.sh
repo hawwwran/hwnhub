@@ -1,9 +1,10 @@
 # The channel side of a publish: the gh-pages worktree, the app registry
 # (apps.json), the landing page, and the commit and push that end a publish.
 #
-# Sourced by publish.sh (Flatpak), publish-apk.sh (Android) and publish-crx.sh
-# (Chrome extensions), which each own what is specific to their format. The
-# caller sets HWNHUB_REPO_DIR to the root of the hwnhub clone before sourcing.
+# Sourced by publish.sh (Flatpak), publish-apk.sh (Android), publish-crx.sh
+# (Chrome extensions) and publish-crate.sh (Rust crates), which each own what is
+# specific to their format. The caller sets HWNHUB_REPO_DIR to the root of the
+# hwnhub clone before sourcing.
 # The functions that work on the served files (channel_register_app,
 # channel_copy_icons, channel_render_index) expect the gh-pages worktree as the
 # current directory.
@@ -16,6 +17,10 @@ HWNHUB_FDROID_URL="${HWNHUB_REMOTE_URL}fdroid/repo"
 # it is in the link that adds the repo to a phone, and publish-apk.sh checks
 # the key it is about to sign with against it.
 HWNHUB_FDROID_FINGERPRINT="9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94BD3568B71E5"
+# The Cargo registry's index, as a `[registries]` entry names it. Every
+# Cargo.lock that uses a crate from here records this address, and a published
+# crate that depends on another one from here carries it too.
+HWNHUB_CARGO_INDEX="sparse+${HWNHUB_REMOTE_URL}cargo/"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -127,10 +132,10 @@ channel_close_worktree() {
 
 # channel_register_app KIND APP_ID NAME VERSION [KEY=VALUE ...]
 # Puts the app into apps.json, replacing its previous entry of the same KIND
-# (the package format, "flatpak", "apk" or "chrome"): one app id may be
-# published in more than one format. The KEY=VALUE pairs are what only that
+# (the package format, "flatpak", "apk", "chrome" or "crate"): one app id may
+# be published in more than one format. The KEY=VALUE pairs are what only that
 # format has (branch and flatpakref; version_code and apk; extension_id, crx
-# and update_url).
+# and update_url; description and crate). A crate's app id is its name.
 channel_register_app() {
     [ -f apps.json ] || echo '[]' > apps.json
 
@@ -178,7 +183,8 @@ channel_render_index() {
         --templates "$HWNHUB_REPO_DIR/templates" \
         --channel-url "$HWNHUB_REMOTE_URL" \
         --fdroid-url "$HWNHUB_FDROID_URL" \
-        --fdroid-fingerprint "$HWNHUB_FDROID_FINGERPRINT" || die "failed to render index.html"
+        --fdroid-fingerprint "$HWNHUB_FDROID_FINGERPRINT" \
+        --cargo-index "$HWNHUB_CARGO_INDEX" || die "failed to render index.html"
     ok "index.html regenerated"
 }
 

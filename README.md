@@ -2,7 +2,8 @@
 
 # hwnhub
 
-A self-hosted channel for `hawwwran`'s apps, in three formats:
+A self-hosted channel for `hawwwran`'s apps and libraries. It has four hubs,
+one per format:
 
 - **Linux:** a Flatpak remote. Install one app from here and the rest show up in
   GNOME Software's search automatically.
@@ -10,9 +11,12 @@ A self-hosted channel for `hawwwran`'s apps, in three formats:
   lists the apps and keeps them updated.
 - **Chrome:** extensions that come with an app. The app sets one up, and Chrome
   keeps it updated from here.
+- **Rust:** a Cargo registry. Name it once in Cargo's configuration, and a
+  project takes crates from here as it does from crates.io.
 
 - Channel URL: <https://hawwwran.github.io/hwnhub/>
 - F-Droid repo: <https://hawwwran.github.io/hwnhub/fdroid/repo>
+- Cargo registry: `sparse+https://hawwwran.github.io/hwnhub/cargo/`
 - Apps currently in the channel are listed on the channel page.
 
 ## Layout
@@ -22,15 +26,17 @@ This repo carries the **tooling** on `main` and the **served channel** on
 
 | Branch     | Contents                                                                   | Who reads it        |
 |------------|----------------------------------------------------------------------------|---------------------|
-| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
-| `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), Chrome extensions (`chrome/`), `apps.json`, `index.html` | End users via Pages |
+| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `publish-crate.sh` (Rust), `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
+| `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), Chrome extensions (`chrome/`), Cargo registry (`cargo/`), `apps.json`, `index.html` | End users via Pages |
 
 On `gh-pages` the Flatpak side sits at the root and the Android side under
 `fdroid/`: `fdroid/repo/` is what phones read (APKs, icons, the signed index),
 `fdroid/metadata/` holds each app's texts, which `fdroid` needs to rebuild the
 index for every app whenever one of them is published. Each Chrome extension
 has a folder `chrome/<app-id>/` with its CRX and `updates.xml`, the update
-manifest Chrome reads.
+manifest Chrome reads. The Cargo registry is `cargo/`: `config.json`, an index
+file per crate (`cargo/ta/sk/tasket-pick`) and the packages under
+`cargo/crates/`.
 
 The landing page has a tab per hub, and `index.html#android` opens that hub's
 tab. A hub is an entry in `HUBS` in `lib/page.py` and a panel in
@@ -80,6 +86,23 @@ manifest:
 
 Chrome installs it at its next start and then looks for updates at that
 address on its own schedule.
+
+### Rust
+
+Name the registry once, in the project's `.cargo/config.toml` or in
+`~/.cargo/config.toml`:
+
+```toml
+[registries.hwnhub]
+index = "sparse+https://hawwwran.github.io/hwnhub/cargo/"
+```
+
+Then depend on a crate with `registry = "hwnhub"`:
+
+```toml
+[dependencies]
+tasket-pick = { version = "0.1.0", registry = "hwnhub" }
+```
 
 ## Publishing a new release
 
@@ -193,10 +216,47 @@ Before its first publish an extension needs:
    it Chrome looks for updates in the Chrome Web Store, which does not know the
    extension.
 
+### Rust crate
+
+Run `./publish-crate.sh` from a clone of `main` with a package that
+`cargo package` made:
+
+```
+./publish-crate.sh \
+  --crate /path/to/target/package/tasket-pick-0.1.0.crate \
+  --version 0.1.0
+```
+
+It reads the crate's name, version and dependencies from the manifest inside
+the package, copies the package to `cargo/crates/<name>/`, adds its line to the
+crate's index file, and commits to `gh-pages`. Like the other scripts it pushes
+only with `--push`.
+
+The registry is plain files, so there is no `cargo publish`, no `cargo yank`
+and no `cargo search`. What the script holds to:
+
+- A published version is never replaced or removed: every `Cargo.lock` names
+  the package by its SHA-256, and Cargo refuses a download that does not match.
+  The same package published again changes nothing; other contents under a
+  published version are refused.
+- A dependency comes from crates.io or from this registry. One from this
+  registry has to be published first.
+- Names follow the rules of crates.io, and two names may not differ only in
+  case or in `-` and `_`.
+
+Let `cargo package` verify the package (no `--no-verify`): it writes the
+`.crate` even when the build of it fails, and the script cannot tell.
+
+A crate that depends on another crate here needs the `[registries.hwnhub]`
+entry above when it is packaged. Cargo writes the registry's address into the
+packaged manifest, so that address, `HWNHUB_CARGO_INDEX` in `lib/channel.sh`,
+must never change.
+
 ### Squashing the history of gh-pages
 
 Every publish adds a commit to `gh-pages`, and what it replaces (an old APK or
 CRX, a pruned Flatpak build) stays in the history, which every release script clones.
+Crates are never replaced, so every version of each stays in the tree.
 Now and then, cut it back to one commit holding the current files:
 
 ```
@@ -293,3 +353,12 @@ No per-update user action. Same UX as Flathub.
    higher version than the installed one.
 3. It downloads the CRX, checks that it is signed with the extension's key,
    and installs it without asking.
+
+### Rust
+
+1. `publish-crate.sh` puts the new package into `cargo/crates/` on `gh-pages`
+   and adds its line to the crate's index file.
+2. Cargo reads that file when a project resolves its dependencies, and sees
+   the new version.
+3. A project gets it when its version requirement allows it and its
+   `Cargo.lock` is updated (`cargo update`). Nothing updates by itself.

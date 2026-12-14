@@ -15,6 +15,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+REGISTRY_NAME = "hwnhub"
+
+
 @dataclass(frozen=True)
 class Hub:
     # The "kind" of its entries in apps.json.
@@ -29,6 +32,15 @@ class Hub:
     # Whether the hub is on the page: its instructions name files that exist
     # only once something was published in that format.
     is_served: Callable[[list], bool]
+    # What an entry shows under its row, as HTML.
+    detail: Callable[[dict], str] = lambda entry: ""
+
+
+def crate_detail(entry):
+    line = f'{entry["name"]} = {{ version = "{entry["version"]}", registry = "{REGISTRY_NAME}" }}'
+    described = entry.get("description", "").strip()
+    summary = f"<p>{html.escape(described)}</p>" if described else ""
+    return f"{summary}<pre><code>{html.escape(line)}</code></pre>"
 
 
 HUBS = [
@@ -42,6 +54,10 @@ HUBS = [
     Hub("chrome", "chrome", "Chrome", "crx", "CRX",
         "No extensions published yet.",
         lambda apps: any(app.get("kind") == "chrome" for app in apps)),
+    Hub("crate", "rust", "Rust", "crate", ".crate",
+        "No crates published yet.",
+        lambda apps: Path("cargo/config.json").exists(),
+        crate_detail),
 ]
 
 
@@ -64,6 +80,9 @@ def item_list(hub, entries):
                 f'        <a class="item-link" href="{html.escape(entry[hub.link_key])}">'
                 f'{html.escape(hub.link_text)}</a>'
             )
+        detail = hub.detail(entry)
+        if detail:
+            lines.append(f'        <div class="item-detail">{detail}</div>')
         lines.append('      </div>')
     return "\n".join(lines)
 
@@ -97,6 +116,7 @@ def main():
     parser.add_argument("--channel-url", required=True)
     parser.add_argument("--fdroid-url", required=True)
     parser.add_argument("--fdroid-fingerprint", required=True)
+    parser.add_argument("--cargo-index", required=True)
     args = parser.parse_args()
 
     apps = json.loads(Path("apps.json").read_text())
@@ -114,6 +134,8 @@ def main():
         "FDROID_ADD_LINK": html.escape(add_link),
         "FDROID_URL": html.escape(args.fdroid_url),
         "FDROID_FINGERPRINT": spaced,
+        "CARGO_INDEX": html.escape(args.cargo_index),
+        "REGISTRY_NAME": REGISTRY_NAME,
     })
     Path("index.html").write_text(page)
 
