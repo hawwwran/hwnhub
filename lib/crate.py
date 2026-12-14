@@ -4,8 +4,8 @@
 The registry is plain files under cargo/ on gh-pages, read by Cargo's sparse
 protocol (https://doc.rust-lang.org/cargo/reference/registry-index.html):
 
-  cargo/config.json                          where the downloads are
-  cargo/<prefix>/<name>                      the index: one JSON line per version
+  cargo/index/config.json                    where the downloads are
+  cargo/index/<prefix>/<name>                the index: one JSON line per version
   cargo/crates/<name>/<name>-<version>.crate what `cargo package` made
 
 Commands:
@@ -34,6 +34,7 @@ from pathlib import Path
 
 CRATES_IO = "https://github.com/rust-lang/crates.io-index"
 ROOT = Path("cargo")
+INDEX = ROOT / "index"
 # crates.io's rules: a registry that took more would hold names Cargo's own
 # tooling and other file systems trip over.
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,63}")
@@ -83,10 +84,10 @@ def check_name(name):
 def index_path(name):
     lower = name.lower()
     if len(lower) <= 2:
-        return ROOT / str(len(lower)) / lower
+        return INDEX / str(len(lower)) / lower
     if len(lower) == 3:
-        return ROOT / "3" / lower[0] / lower
-    return ROOT / lower[:2] / lower[2:4] / lower
+        return INDEX / "3" / lower[0] / lower
+    return INDEX / lower[:2] / lower[2:4] / lower
 
 
 def crate_path(name, version):
@@ -94,8 +95,7 @@ def crate_path(name, version):
 
 
 def index_files():
-    return [path for path in ROOT.rglob("*")
-            if path.is_file() and path != ROOT / "config.json" and ROOT / "crates" not in path.parents]
+    return [path for path in INDEX.rglob("*") if path.is_file() and path != INDEX / "config.json"]
 
 
 def published(name):
@@ -171,7 +171,7 @@ def add(crate, index, dl_base):
     line = index_line(package, cksum, index)
 
     config = {"dl": f"{dl_base}crates/{{crate}}/{{crate}}-{{version}}.crate"}
-    config_path = ROOT / "config.json"
+    config_path = INDEX / "config.json"
     if config_path.exists() and json.loads(config_path.read_text()) != config:
         raise Refused(f"{config_path} names other downloads than {config['dl']}: every "
                       f"Cargo.lock made so far points there")
@@ -195,7 +195,7 @@ def add(crate, index, dl_base):
         raise Refused(f'{name} {same[0]["vers"]} is published with other contents, and a '
                       f'published version is never replaced: this package needs a new version')
     if not same:
-        ROOT.mkdir(exist_ok=True)
+        INDEX.mkdir(parents=True, exist_ok=True)
         config_path.write_text(json.dumps(config, indent=2) + "\n")
         stored = crate_path(name, version)
         stored.parent.mkdir(parents=True, exist_ok=True)

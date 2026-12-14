@@ -8,7 +8,7 @@
 #
 # Usage:
 #   publish-crate.sh \
-#     --crate    /path/to/target/package/tasket-pick-0.1.0.crate \
+#     --crate    /path/to/target/package/tasket-probe-0.1.0.crate \
 #     --version  0.1.0 \
 #     [--push]
 #

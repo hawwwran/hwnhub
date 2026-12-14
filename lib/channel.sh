@@ -20,7 +20,7 @@ HWNHUB_FDROID_FINGERPRINT="9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94
 # The Cargo registry's index, as a `[registries]` entry names it. Every
 # Cargo.lock that uses a crate from here records this address, and a published
 # crate that depends on another one from here carries it too.
-HWNHUB_CARGO_INDEX="sparse+${HWNHUB_REMOTE_URL}cargo/"
+HWNHUB_CARGO_INDEX="sparse+${HWNHUB_REMOTE_URL}cargo/index/"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'

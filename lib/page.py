@@ -56,7 +56,7 @@ HUBS = [
         lambda apps: any(app.get("kind") == "chrome" for app in apps)),
     Hub("crate", "rust", "Rust", "crate", ".crate",
         "No crates published yet.",
-        lambda apps: Path("cargo/config.json").exists(),
+        lambda apps: Path("cargo/index/config.json").exists(),
         crate_detail),
 ]
 

@@ -16,7 +16,7 @@ one per format:
 
 - Channel URL: <https://hawwwran.github.io/hwnhub/>
 - F-Droid repo: <https://hawwwran.github.io/hwnhub/fdroid/repo>
-- Cargo registry: `sparse+https://hawwwran.github.io/hwnhub/cargo/`
+- Cargo registry: `sparse+https://hawwwran.github.io/hwnhub/cargo/index/`
 - Apps currently in the channel are listed on the channel page.
 
 ## Layout
@@ -34,9 +34,9 @@ On `gh-pages` the Flatpak side sits at the root and the Android side under
 `fdroid/metadata/` holds each app's texts, which `fdroid` needs to rebuild the
 index for every app whenever one of them is published. Each Chrome extension
 has a folder `chrome/<app-id>/` with its CRX and `updates.xml`, the update
-manifest Chrome reads. The Cargo registry is `cargo/`: `config.json`, an index
-file per crate (`cargo/ta/sk/tasket-pick`) and the packages under
-`cargo/crates/`.
+manifest Chrome reads. The Cargo registry is `cargo/`: the index in
+`cargo/index/` (`config.json` and a file per crate, such as
+`cargo/index/ta/sk/tasket-probe`) and the packages under `cargo/crates/`.
 
 The landing page has a tab per hub, and `index.html#android` opens that hub's
 tab. A hub is an entry in `HUBS` in `lib/page.py` and a panel in
@@ -94,14 +94,14 @@ Name the registry once, in the project's `.cargo/config.toml` or in
 
 ```toml
 [registries.hwnhub]
-index = "sparse+https://hawwwran.github.io/hwnhub/cargo/"
+index = "sparse+https://hawwwran.github.io/hwnhub/cargo/index/"
 ```
 
 Then depend on a crate with `registry = "hwnhub"`:
 
 ```toml
 [dependencies]
-tasket-pick = { version = "0.1.0", registry = "hwnhub" }
+tasket-probe = { version = "0.1.0", registry = "hwnhub" }
 ```
 
 ## Publishing a new release
@@ -223,7 +223,7 @@ Run `./publish-crate.sh` from a clone of `main` with a package that
 
 ```
 ./publish-crate.sh \
-  --crate /path/to/target/package/tasket-pick-0.1.0.crate \
+  --crate /path/to/target/package/tasket-probe-0.1.0.crate \
   --version 0.1.0
 ```
 
