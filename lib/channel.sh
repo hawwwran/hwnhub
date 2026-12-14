@@ -3,8 +3,8 @@
 #
 # Sourced by publish.sh (Flatpak), publish-apk.sh (Android), publish-crx.sh
 # (Chrome extensions) and publish-crate.sh (Rust crates), which each own what is
-# specific to their format. The caller sets HWNHUB_REPO_DIR to the root of the
-# hwnhub clone before sourcing.
+# specific to their format, and by render-page.sh. The caller sets
+# HWNHUB_REPO_DIR to the root of the hwnhub clone before sourcing.
 # The functions that work on the served files (channel_register_app,
 # channel_copy_icons, channel_render_index) expect the gh-pages worktree as the
 # current directory.

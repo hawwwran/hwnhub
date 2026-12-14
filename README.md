@@ -26,7 +26,7 @@ This repo carries the **tooling** on `main` and the **served channel** on
 
 | Branch     | Contents                                                                   | Who reads it        |
 |------------|----------------------------------------------------------------------------|---------------------|
-| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `publish-crate.sh` (Rust), `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
+| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `publish-crate.sh` (Rust), `render-page.sh`, `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
 | `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), Chrome extensions (`chrome/`), Cargo registry (`cargo/`), `apps.json`, `index.html` | End users via Pages |
 
 On `gh-pages` the Flatpak side sits at the root and the Android side under
@@ -251,6 +251,17 @@ A crate that depends on another crate here needs the `[registries.hwnhub]`
 entry above when it is packaged. Cargo writes the registry's address into the
 packaged manifest, so that address, `HWNHUB_CARGO_INDEX` in `lib/channel.sh`,
 must never change.
+
+### Re-rendering the landing page
+
+Every publish renders `index.html` as its last step, so a change to
+`templates/` or `lib/page.py` shows on the channel only after the next release
+of some app. To bring it there without one:
+
+```
+./render-page.sh          # renders and commits on the local gh-pages
+./render-page.sh --push   # and pushes it
+```
 
 ### Squashing the history of gh-pages
 
