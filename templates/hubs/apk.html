@@ -1,0 +1,22 @@
+      <h2>Android apps (F-Droid)</h2>
+      <div class="items">
+@ITEMS@
+      </div>
+
+      <h3>Adding the repo to a phone</h3>
+      <p>
+        Install an <a href="https://f-droid.org/">F-Droid</a> client, then open
+        <a href="@FDROID_ADD_LINK@">this link</a> on the phone. The apps above then
+        show up in the client, which also updates them. To add the repo by hand,
+        give the client this address:
+      </p>
+      <pre><code>@FDROID_URL@</code></pre>
+      <p>
+        The repo's index is signed. The client shows the SHA-256 fingerprint of the
+        signing key when you add the repo; it should read:
+      </p>
+      <pre><code>@FDROID_FINGERPRINT@</code></pre>
+      <p>
+        An <code>APK</code> link above downloads that one version to install by
+        hand. Only an app installed through the client is kept up to date.
+      </p>

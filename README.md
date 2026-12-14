@@ -32,6 +32,10 @@ index for every app whenever one of them is published. Each Chrome extension
 has a folder `chrome/<app-id>/` with its CRX and `updates.xml`, the update
 manifest Chrome reads.
 
+The landing page has a tab per hub, and `index.html#android` opens that hub's
+tab. A hub is an entry in `HUBS` in `lib/page.py` and a panel in
+`templates/hubs/`; a new format adds both, and a publish script of its own.
+
 ## Installing an app from this channel
 
 ### Linux

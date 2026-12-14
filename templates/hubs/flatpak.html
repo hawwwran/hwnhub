@@ -1,0 +1,18 @@
+      <h2>Linux apps (Flatpak)</h2>
+      <div class="items">
+@ITEMS@
+      </div>
+
+      <h3>Adding the channel by hand</h3>
+      <p>Clicking any <code>install</code> link above does this for you. If you'd rather use the CLI:</p>
+      <pre><code>flatpak remote-add --if-not-exists hwnhub \
+  @CHANNEL_URL@hwnhub.flatpakrepo</code></pre>
+
+      <h3>How it works</h3>
+      <p>
+        Same mechanics as Flathub, smaller scale. Once you've installed one app from
+        here, GNOME Software shows updates for it and any other app in this channel
+        on its normal refresh cadence. The repo is GPG-signed; the public key is
+        bundled into every <code>.flatpakref</code>, so trust is established at
+        install time.
+      </p>

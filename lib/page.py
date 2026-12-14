@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Renders the channel's landing page, index.html, from apps.json.
+
+The page has one tab per hub: a format the channel serves, with its own list
+and its own instructions. A hub is an entry in HUBS and a panel in
+templates/hubs/; nothing else on the page knows the formats. Run from the
+gh-pages worktree, which holds apps.json and the served files that decide
+whether a hub is shown.
+"""
+
+import argparse
+import html
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+@dataclass(frozen=True)
+class Hub:
+    # The "kind" of its entries in apps.json.
+    kind: str
+    # The tab's address, index.html#<slug>, and the panel's id.
+    slug: str
+    tab: str
+    # The apps.json key an entry's link points to, and the link's text.
+    link_key: str
+    link_text: str
+    empty: str
+    # Whether the hub is on the page: its instructions name files that exist
+    # only once something was published in that format.
+    is_served: Callable[[list], bool]
+
+
+HUBS = [
+    Hub("flatpak", "linux", "Linux", "flatpakref", "install",
+        "No apps published yet.",
+        # The channel's root is the Flatpak remote.
+        lambda apps: True),
+    Hub("apk", "android", "Android", "apk", "APK",
+        "No apps published yet.",
+        lambda apps: Path("fdroid/repo/entry.jar").exists()),
+    Hub("chrome", "chrome", "Chrome", "crx", "CRX",
+        "No extensions published yet.",
+        lambda apps: any(app.get("kind") == "chrome" for app in apps)),
+]
+
+
+def entries_of(hub, apps):
+    # Entries from before "kind" was recorded are all Flatpaks.
+    return [app for app in apps if app.get("kind", "flatpak") == hub.kind]
+
+
+def item_list(hub, entries):
+    if not entries:
+        return f'      <p class="empty">{html.escape(hub.empty)}</p>'
+    lines = []
+    for entry in entries:
+        lines.append('      <div class="item">')
+        lines.append(f'        <span class="item-name">{html.escape(entry["name"])}</span>')
+        lines.append(f'        <span class="item-version">{html.escape(entry["version"])}</span>')
+        lines.append(f'        <span class="item-updated">{html.escape(entry.get("updated", ""))}</span>')
+        if hub.link_key in entry:
+            lines.append(
+                f'        <a class="item-link" href="{html.escape(entry[hub.link_key])}">'
+                f'{html.escape(hub.link_text)}</a>'
+            )
+        lines.append('      </div>')
+    return "\n".join(lines)
+
+
+def tab(hub, count):
+    return (f'      <a href="#{hub.slug}" data-hub="{hub.slug}">'
+            f'{html.escape(hub.tab)} <span class="count">{count}</span></a>')
+
+
+def panel(hub, entries, templates):
+    body = (templates / "hubs" / f"{hub.kind}.html").read_text()
+    body = body.replace("@ITEMS@", item_list(hub, entries)).rstrip("\n")
+    return f'    <section class="hub" id="{hub.slug}">\n{body}\n    </section>'
+
+
+def render(templates, apps, values):
+    served = [hub for hub in HUBS if hub.is_served(apps)]
+    listed = [(hub, entries_of(hub, apps)) for hub in served]
+    page = (templates / "index.html.tmpl").read_text()
+    page = (page
+            .replace("@TABS@", "\n".join(tab(hub, len(entries)) for hub, entries in listed))
+            .replace("@PANELS@", "\n\n".join(panel(hub, entries, templates) for hub, entries in listed)))
+    for name, value in values.items():
+        page = page.replace(f"@{name}@", value)
+    return page
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--templates", required=True, type=Path)
+    parser.add_argument("--channel-url", required=True)
+    parser.add_argument("--fdroid-url", required=True)
+    parser.add_argument("--fdroid-fingerprint", required=True)
+    args = parser.parse_args()
+
+    apps = json.loads(Path("apps.json").read_text())
+
+    # fdroid.link hands the address behind the # to the F-Droid client on the
+    # phone; a browser never sends that part to the server.
+    add_link = f"https://fdroid.link/#{args.fdroid_url}?fingerprint={args.fdroid_fingerprint}"
+    # In pairs, 8 to a line: that is what fits a phone's screen without scrolling.
+    fingerprint = args.fdroid_fingerprint
+    pairs = [fingerprint[i:i + 2] for i in range(0, len(fingerprint), 2)]
+    spaced = "\n".join(" ".join(pairs[i:i + 8]) for i in range(0, len(pairs), 8))
+
+    page = render(args.templates, apps, {
+        "CHANNEL_URL": html.escape(args.channel_url),
+        "FDROID_ADD_LINK": html.escape(add_link),
+        "FDROID_URL": html.escape(args.fdroid_url),
+        "FDROID_FINGERPRINT": spaced,
+    })
+    Path("index.html").write_text(page)
+
+
+if __name__ == "__main__":
+    main()

@@ -172,67 +172,13 @@ channel_copy_icons() {
 }
 
 # Landing page, re-rendered from apps.json so newly published apps show up.
+# lib/page.py says which hubs it has and when each is shown.
 channel_render_index() {
-    python3 - "$HWNHUB_REPO_DIR/templates/index.html.tmpl" \
-        "$HWNHUB_FDROID_URL" "$HWNHUB_FDROID_FINGERPRINT" <<'PYEOF' || die "failed to render index.html"
-import html
-import json
-import re
-import sys
-from pathlib import Path
-
-tmpl_path, fdroid_url, fdroid_fingerprint = sys.argv[1:4]
-apps = json.loads(Path("apps.json").read_text())
-
-# What an app of each format links to: the apps.json key and the link's text.
-# Entries from before "kind" was recorded are all Flatpaks.
-LINKS = {"flatpak": ("flatpakref", "install"), "apk": ("apk", "APK"), "chrome": ("crx", "CRX")}
-
-
-def app_list(kind):
-    listed = [app for app in apps if app.get("kind", "flatpak") == kind]
-    if not listed:
-        return '    <p class="empty">No apps published yet.</p>'
-    link_key, link_text = LINKS[kind]
-    lines = []
-    for app in listed:
-        lines.append('    <div class="app">')
-        lines.append(f'      <span class="app-name">{html.escape(app["name"])}</span>')
-        lines.append(f'      <span class="app-version">{html.escape(app["version"])}</span>')
-        if link_key in app:
-            lines.append(
-                f'      <a class="app-ref" href="{html.escape(app[link_key])}">{link_text}</a>'
-            )
-        lines.append('    </div>')
-    return "\n".join(lines)
-
-
-# fdroid.link hands the address behind the # to the F-Droid client on the
-# phone; a browser never sends that part to the server.
-add_link = f"https://fdroid.link/#{fdroid_url}?fingerprint={fdroid_fingerprint}"
-# In pairs, 8 to a line: that is what fits a phone's screen without scrolling.
-pairs = [fdroid_fingerprint[i:i + 2] for i in range(0, len(fdroid_fingerprint), 2)]
-spaced_fingerprint = "\n".join(" ".join(pairs[i:i + 8]) for i in range(0, len(pairs), 8))
-
-page = Path(tmpl_path).read_text()
-# The Android part is left out until the first APK is published: the repo it
-# tells phones to add does not exist before that.
-if not Path("fdroid/repo/entry.jar").exists():
-    page = re.sub(r"<!-- android -->.*?<!-- /android -->\n", "", page, flags=re.S)
-page = re.sub(r"<!-- /?android -->\n", "", page)
-if not any(app.get("kind") == "chrome" for app in apps):
-    page = re.sub(r"<!-- chrome -->.*?<!-- /chrome -->\n", "", page, flags=re.S)
-page = re.sub(r"<!-- /?chrome -->\n", "", page)
-
-page = (page
-        .replace("@FLATPAK_APPS@", app_list("flatpak"))
-        .replace("@ANDROID_APPS@", app_list("apk"))
-        .replace("@CHROME_APPS@", app_list("chrome"))
-        .replace("@FDROID_ADD_LINK@", html.escape(add_link))
-        .replace("@FDROID_URL@", html.escape(fdroid_url))
-        .replace("@FDROID_FINGERPRINT@", spaced_fingerprint))
-Path("index.html").write_text(page)
-PYEOF
+    python3 -I "$HWNHUB_REPO_DIR/lib/page.py" \
+        --templates "$HWNHUB_REPO_DIR/templates" \
+        --channel-url "$HWNHUB_REMOTE_URL" \
+        --fdroid-url "$HWNHUB_FDROID_URL" \
+        --fdroid-fingerprint "$HWNHUB_FDROID_FINGERPRINT" || die "failed to render index.html"
     ok "index.html regenerated"
 }
 
