@@ -28,7 +28,7 @@
     "app_id": "com.hawwwran.notteams",
     "kind": "flatpak",
     "name": "NotTeams",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "updated": "2026-12-14",
     "branch": "stable",
     "flatpakref": "com.hawwwran.notteams.flatpakref"
