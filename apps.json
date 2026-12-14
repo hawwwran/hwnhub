@@ -92,7 +92,7 @@
     "app_id": "cz.simpleway.uprdconnector",
     "kind": "flatpak",
     "name": "uprd-connector",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "updated": "2026-12-14",
     "branch": "stable",
     "flatpakref": "cz.simpleway.uprdconnector.flatpakref"
