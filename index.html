@@ -8,180 +8,348 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/hwnhub-icon-192x192.png">
   <link rel="apple-touch-icon" href="icons/hwnhub-icon-192x192.png">
   <style>
-    :root { color-scheme: light dark; }
+    /* The channel icon's colours: the raven's navy and the orange wall of boxes. */
+    :root {
+      color-scheme: light dark;
+      --paper: #f5f4fb;
+      --panel: #ffffff;
+      --ink: #17163a;
+      --wall: #f6981d;
+      --wall-light: #fbab37;
+      --wall-deep: #ee8612;
+      --mortar: #b9590a;
+      --on-wall: #17163a;
+      --muted: color-mix(in srgb, var(--ink) 62%, transparent);
+      --line: color-mix(in srgb, var(--ink) 14%, transparent);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #100f26;
+        --panel: #1a1939;
+        --ink: #eceaf8;
+        --mortar: #7c3a04;
+      }
+    }
+    * { box-sizing: border-box; }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      max-width: 42rem;
+      background: var(--paper);
+      color: var(--ink);
+      max-width: 46rem;
       margin: 3rem auto;
       padding: 0 1.25rem;
       line-height: 1.5;
     }
-    h1 {
+    header {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      font-size: 1.75rem;
-      margin-bottom: 0.25rem;
+      gap: 1rem;
+      margin-bottom: 2rem;
     }
-    h1 img { width: 3.5rem; height: 3.5rem; }
-    h1 + p { color: color-mix(in srgb, currentColor 65%, transparent); margin-top: 0; }
-    h2 { margin-top: 2.5rem; font-size: 1.15rem; }
-    h3 { margin-top: 1.75rem; font-size: 1rem; }
-    .app {
+    header img { width: 4.5rem; height: 4.5rem; }
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin: 0 0 0.35rem;
+    }
+    header p { margin: 0; color: var(--muted); }
+
+    /* The tabs are a course of the wall: a brick per hub, and the hub that
+       is open is the brick taken out, where the panel shows through. */
+    .wall {
       display: flex;
-      align-items: baseline;
-      gap: 0.75rem;
-      padding: 0.75rem 0;
-      border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 3px 3px 0;
+      background: var(--mortar);
+      border-radius: 9px 9px 0 0;
     }
-    .app:last-child { border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
-    .app-name { font-weight: 600; }
-    .app-version {
+    .wall a {
+      flex: 1 1 6.5rem;
+      padding: 0.7rem 0.9rem;
+      background: var(--wall);
+      color: var(--on-wall);
+      font-weight: 650;
+      text-decoration: none;
+      border-radius: 3px;
+    }
+    .wall a:nth-child(3n + 2) { background: var(--wall-light); }
+    .wall a:nth-child(3n) { background: var(--wall-deep); }
+    .wall a:first-child { border-top-left-radius: 7px; }
+    .wall a:last-child { border-top-right-radius: 7px; }
+    .wall a:hover { filter: brightness(1.07); }
+    .wall a[aria-current="true"] {
+      background: var(--panel);
+      color: var(--ink);
+      filter: none;
+    }
+    a:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .count {
       font-variant-numeric: tabular-nums;
-      color: color-mix(in srgb, currentColor 60%, transparent);
+      font-weight: 500;
+      opacity: 0.7;
+      margin-left: 0.15rem;
+    }
+
+    .hubs {
+      background: var(--panel);
+      border: 3px solid var(--mortar);
+      border-top: 0;
+      border-radius: 0 0 9px 9px;
+      padding: 0.5rem 1.5rem 1.5rem;
+    }
+    /* Without the script every hub shows, one under the other. */
+    .hub + .hub { margin-top: 3rem; }
+    .hub[hidden] { display: none; }
+    /* An address that names a hub opens its tab and leaves the page at its top. */
+    .tabbed .hub { scroll-margin-top: 100vh; }
+    h2 { margin: 1.25rem 0 1rem; font-size: 1.3rem; letter-spacing: -0.01em; }
+    h3 { margin: 2rem 0 0.5rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; max-width: 38rem; }
+
+    .item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 5rem 6.5rem 4rem;
+      align-items: baseline;
+      column-gap: 0.75rem;
+      padding: 0.7rem 0;
+      border-top: 1px solid var(--line);
+    }
+    .item:last-child { border-bottom: 1px solid var(--line); }
+    .item-name { font-weight: 650; overflow-wrap: anywhere; }
+    .item-version, .item-updated {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
       font-size: 0.9em;
     }
-    .app-ref { margin-left: auto; font-size: 0.9em; }
+    .item-link { justify-self: end; font-size: 0.9em; font-weight: 650; }
+    .item-detail { grid-column: 1 / -1; color: var(--muted); font-size: 0.9em; }
+    .item-detail pre { margin: 0.4rem 0 0; color: var(--ink); }
+    @media (max-width: 30rem) {
+      .item { grid-template-columns: minmax(0, 1fr) auto auto; }
+      .item-updated { display: none; }
+      .hubs { padding: 0.25rem 1rem 1rem; }
+      h1 { font-size: 2rem; }
+    }
+
     code, pre {
       font-family: ui-monospace, "JetBrains Mono", "SF Mono", Consolas, monospace;
       font-size: 0.9em;
     }
     pre {
-      background: color-mix(in srgb, currentColor 8%, transparent);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
       padding: 0.75rem 1rem;
       border-radius: 6px;
       overflow-x: auto;
     }
     a { color: inherit; }
-    .empty { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; }
+    .empty { color: var(--muted); }
+    footer { margin-top: 2rem; font-size: 0.85em; color: var(--muted); }
   </style>
 </head>
 <body>
-  <h1><img src="icons/hwnhub-icon-128x128.png" alt="">hwnhub</h1>
-  <p>A self-hosted channel for hawwwran's apps.</p>
+  <header>
+    <img src="icons/hwnhub-icon-128x128.png" alt="">
+    <div>
+      <h1>hwnhub</h1>
+      <p>A self-hosted channel for hawwwran's software.</p>
+    </div>
+  </header>
 
-  <h2>Linux apps (Flatpak)</h2>
-  <div class="apps">
-    <div class="app">
-      <span class="app-name">Easy Player</span>
-      <span class="app-version">0.1.0</span>
-      <a class="app-ref" href="com.hawwwran.EasyPlayer.flatpakref">install</a>
-    </div>
-    <div class="app">
-      <span class="app-name">Flatpal</span>
-      <span class="app-version">1.1.1</span>
-      <a class="app-ref" href="io.github.hawwwran.flatpal.flatpakref">install</a>
-    </div>
-    <div class="app">
-      <span class="app-name">NotTeams</span>
-      <span class="app-version">0.4.2</span>
-      <a class="app-ref" href="com.hawwwran.notteams.flatpakref">install</a>
-    </div>
-    <div class="app">
-      <span class="app-name">Tasket</span>
-      <span class="app-version">0.4.1</span>
-      <a class="app-ref" href="com.hawwwran.tasket.flatpakref">install</a>
-    </div>
-    <div class="app">
-      <span class="app-name">uprd-connector</span>
-      <span class="app-version">0.1.0</span>
-      <a class="app-ref" href="cz.simpleway.uprdconnector.flatpakref">install</a>
-    </div>
-  </div>
+  <main>
+    <nav class="wall" aria-label="Hubs">
+      <a href="#linux" data-hub="linux">Linux <span class="count">5</span></a>
+      <a href="#android" data-hub="android">Android <span class="count">6</span></a>
+      <a href="#chrome" data-hub="chrome">Chrome <span class="count">1</span></a>
+    </nav>
 
-  <h3>Adding the channel by hand</h3>
-  <p>Clicking any <code>install</code> link above does this for you. If you'd rather use the CLI:</p>
-  <pre><code>flatpak remote-add --if-not-exists hwnhub \
+    <div class="hubs">
+    <section class="hub" id="linux">
+      <h2>Linux apps (Flatpak)</h2>
+      <div class="items">
+      <div class="item">
+        <span class="item-name">Easy Player</span>
+        <span class="item-version">0.1.0</span>
+        <span class="item-updated">2026-11-10</span>
+        <a class="item-link" href="com.hawwwran.EasyPlayer.flatpakref">install</a>
+      </div>
+      <div class="item">
+        <span class="item-name">Flatpal</span>
+        <span class="item-version">1.1.1</span>
+        <span class="item-updated">2026-11-27</span>
+        <a class="item-link" href="io.github.hawwwran.flatpal.flatpakref">install</a>
+      </div>
+      <div class="item">
+        <span class="item-name">NotTeams</span>
+        <span class="item-version">0.4.2</span>
+        <span class="item-updated">2026-12-14</span>
+        <a class="item-link" href="com.hawwwran.notteams.flatpakref">install</a>
+      </div>
+      <div class="item">
+        <span class="item-name">Tasket</span>
+        <span class="item-version">0.4.1</span>
+        <span class="item-updated">2026-12-11</span>
+        <a class="item-link" href="com.hawwwran.tasket.flatpakref">install</a>
+      </div>
+      <div class="item">
+        <span class="item-name">uprd-connector</span>
+        <span class="item-version">0.1.0</span>
+        <span class="item-updated">2026-12-14</span>
+        <a class="item-link" href="cz.simpleway.uprdconnector.flatpakref">install</a>
+      </div>
+      </div>
+
+      <h3>Adding the channel by hand</h3>
+      <p>Clicking any <code>install</code> link above does this for you. If you'd rather use the CLI:</p>
+      <pre><code>flatpak remote-add --if-not-exists hwnhub \
   https://hawwwran.github.io/hwnhub/hwnhub.flatpakrepo</code></pre>
 
-  <h3>How it works</h3>
-  <p>
-    Same mechanics as Flathub, smaller scale. Once you've installed one app from
-    here, GNOME Software shows updates for it and any other app in this channel
-    on its normal refresh cadence. The repo is GPG-signed; the public key is
-    bundled into every <code>.flatpakref</code>, so trust is established at
-    install time.
-  </p>
+      <h3>How it works</h3>
+      <p>
+        Same mechanics as Flathub, smaller scale. Once you've installed one app from
+        here, GNOME Software shows updates for it and any other app in this channel
+        on its normal refresh cadence. The repo is GPG-signed; the public key is
+        bundled into every <code>.flatpakref</code>, so trust is established at
+        install time.
+      </p>
+    </section>
 
-  <h2>Android apps (F-Droid)</h2>
-  <div class="apps">
-    <div class="app">
-      <span class="app-name">MTG Scanner</span>
-      <span class="app-version">1.0.0</span>
-      <a class="app-ref" href="fdroid/repo/com.hawwwran.mtgscanner_3.apk">APK</a>
-    </div>
-    <div class="app">
-      <span class="app-name">On This Day</span>
-      <span class="app-version">1.2.1</span>
-      <a class="app-ref" href="fdroid/repo/com.hawwwran.photosonthisday_10.apk">APK</a>
-    </div>
-    <div class="app">
-      <span class="app-name">Shushly</span>
-      <span class="app-version">1.0.1</span>
-      <a class="app-ref" href="fdroid/repo/com.hawwwran.shushly_3.apk">APK</a>
-    </div>
-    <div class="app">
-      <span class="app-name">SolarDog</span>
-      <span class="app-version">0.1.2</span>
-      <a class="app-ref" href="fdroid/repo/com.hawwwran.solardog_4.apk">APK</a>
-    </div>
-    <div class="app">
-      <span class="app-name">StrumBook</span>
-      <span class="app-version">0.1.1</span>
-      <a class="app-ref" href="fdroid/repo/com.hawwwran.strumbook_2.apk">APK</a>
-    </div>
-    <div class="app">
-      <span class="app-name">Wake Tracker</span>
-      <span class="app-version">0.2.0</span>
-      <a class="app-ref" href="fdroid/repo/com.hawwwran.waketracker_2.apk">APK</a>
-    </div>
-  </div>
+    <section class="hub" id="android">
+      <h2>Android apps (F-Droid)</h2>
+      <div class="items">
+      <div class="item">
+        <span class="item-name">MTG Scanner</span>
+        <span class="item-version">1.0.0</span>
+        <span class="item-updated">2026-11-29</span>
+        <a class="item-link" href="fdroid/repo/com.hawwwran.mtgscanner_3.apk">APK</a>
+      </div>
+      <div class="item">
+        <span class="item-name">On This Day</span>
+        <span class="item-version">1.2.1</span>
+        <span class="item-updated">2026-12-02</span>
+        <a class="item-link" href="fdroid/repo/com.hawwwran.photosonthisday_10.apk">APK</a>
+      </div>
+      <div class="item">
+        <span class="item-name">Shushly</span>
+        <span class="item-version">1.0.1</span>
+        <span class="item-updated">2026-12-01</span>
+        <a class="item-link" href="fdroid/repo/com.hawwwran.shushly_3.apk">APK</a>
+      </div>
+      <div class="item">
+        <span class="item-name">SolarDog</span>
+        <span class="item-version">0.1.2</span>
+        <span class="item-updated">2026-12-01</span>
+        <a class="item-link" href="fdroid/repo/com.hawwwran.solardog_4.apk">APK</a>
+      </div>
+      <div class="item">
+        <span class="item-name">StrumBook</span>
+        <span class="item-version">0.1.1</span>
+        <span class="item-updated">2026-11-28</span>
+        <a class="item-link" href="fdroid/repo/com.hawwwran.strumbook_2.apk">APK</a>
+      </div>
+      <div class="item">
+        <span class="item-name">Wake Tracker</span>
+        <span class="item-version">0.2.0</span>
+        <span class="item-updated">2026-11-29</span>
+        <a class="item-link" href="fdroid/repo/com.hawwwran.waketracker_2.apk">APK</a>
+      </div>
+      </div>
 
-  <h3>Adding the repo to a phone</h3>
-  <p>
-    Install an <a href="https://f-droid.org/">F-Droid</a> client, then open
-    <a href="https://fdroid.link/#https://hawwwran.github.io/hwnhub/fdroid/repo?fingerprint=9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94BD3568B71E5">this link</a> on the phone. The apps above then
-    show up in the client, which also updates them. To add the repo by hand,
-    give the client this address:
-  </p>
-  <pre><code>https://hawwwran.github.io/hwnhub/fdroid/repo</code></pre>
-  <p>
-    The repo's index is signed. The client shows the SHA-256 fingerprint of the
-    signing key when you add the repo; it should read:
-  </p>
-  <pre><code>9F 54 FF EC F5 AB 76 A0
+      <h3>Adding the repo to a phone</h3>
+      <p>
+        Install an <a href="https://f-droid.org/">F-Droid</a> client, then open
+        <a href="https://fdroid.link/#https://hawwwran.github.io/hwnhub/fdroid/repo?fingerprint=9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94BD3568B71E5">this link</a> on the phone. The apps above then
+        show up in the client, which also updates them. To add the repo by hand,
+        give the client this address:
+      </p>
+      <pre><code>https://hawwwran.github.io/hwnhub/fdroid/repo</code></pre>
+      <p>
+        The repo's index is signed. The client shows the SHA-256 fingerprint of the
+        signing key when you add the repo; it should read:
+      </p>
+      <pre><code>9F 54 FF EC F5 AB 76 A0
 15 A7 1D 9C C8 1F 1F 02
 D0 DA B6 C3 CD 9F 92 8C
 70 D9 4B D3 56 8B 71 E5</code></pre>
-  <p>
-    An <code>APK</code> link above downloads that one version to install by
-    hand. Only an app installed through the client is kept up to date.
-  </p>
+      <p>
+        An <code>APK</code> link above downloads that one version to install by
+        hand. Only an app installed through the client is kept up to date.
+      </p>
+    </section>
 
-  <h2>Chrome extensions</h2>
-  <div class="apps">
-    <div class="app">
-      <span class="app-name">Tasket</span>
-      <span class="app-version">0.4.1</span>
-      <a class="app-ref" href="chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.4.1.crx">CRX</a>
+    <section class="hub" id="chrome">
+      <h2>Chrome extensions</h2>
+      <div class="items">
+      <div class="item">
+        <span class="item-name">Tasket</span>
+        <span class="item-version">0.4.1</span>
+        <span class="item-updated">2026-12-11</span>
+        <a class="item-link" href="chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.4.1.crx">CRX</a>
+      </div>
+      </div>
+
+      <h3>How they are installed</h3>
+      <p>
+        Each extension comes with its app, which sets it up. On Linux, Chrome takes
+        an extension from outside the Chrome Web Store when a file
+        <code>/usr/share/google-chrome/extensions/&lt;extension id&gt;.json</code>
+        names its update manifest here, and keeps it updated from there:
+      </p>
+      <pre><code>{ "external_update_url": "https://hawwwran.github.io/hwnhub/chrome/&lt;app id&gt;/updates.xml" }</code></pre>
+      <p>
+        A <code>CRX</code> link above downloads the package. Chrome does not
+        install one opened from a web page.
+      </p>
+    </section>
     </div>
-  </div>
+  </main>
 
-  <h3>How they are installed</h3>
-  <p>
-    Each extension comes with its app, which sets it up. On Linux, Chrome takes
-    an extension from outside the Chrome Web Store when a file
-    <code>/usr/share/google-chrome/extensions/&lt;extension id&gt;.json</code>
-    names its update manifest here, and keeps it updated from there:
-  </p>
-  <pre><code>{ "external_update_url": "https://hawwwran.github.io/hwnhub/chrome/&lt;app id&gt;/updates.xml" }</code></pre>
-  <p>
-    A <code>CRX</code> link above downloads the package. Chrome does not
-    install one opened from a web page.
-  </p>
-
-  <p style="margin-top: 3rem; font-size: 0.85em; color: color-mix(in srgb, currentColor 50%, transparent);">
+  <footer>
     Tooling lives at <a href="https://github.com/hawwwran/hwnhub">github.com/hawwwran/hwnhub</a>.
-  </p>
+  </footer>
+
+  <script>
+    // One hub at a time, picked by the address (index.html#android) so that a
+    // link can name a hub. Without a hub in the address a phone starts on
+    // Android and everything else on the first tab.
+    (function () {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll(".wall a"));
+      var slugs = tabs.map(function (tab) { return tab.dataset.hub; });
+      if (!slugs.length) return;
+      document.querySelector(".hubs").classList.add("tabbed");
+
+      function show(slug) {
+        tabs.forEach(function (tab) {
+          var open = tab.dataset.hub === slug;
+          if (open) tab.setAttribute("aria-current", "true");
+          else tab.removeAttribute("aria-current");
+          document.getElementById(tab.dataset.hub).hidden = !open;
+        });
+      }
+
+      function fromAddress() {
+        var named = location.hash.slice(1);
+        if (slugs.indexOf(named) !== -1) return named;
+        var onPhone = /Android/.test(navigator.userAgent) && slugs.indexOf("android") !== -1;
+        return onPhone ? "android" : slugs[0];
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function (event) {
+          // The address changes without the jump to the panel a link makes.
+          event.preventDefault();
+          history.replaceState(null, "", "#" + tab.dataset.hub);
+          show(tab.dataset.hub);
+        });
+      });
+      window.addEventListener("hashchange", function () { show(fromAddress()); });
+      show(fromAddress());
+    })();
+  </script>
 </body>
 </html>
