@@ -89,6 +89,15 @@
     "update_url": "https://hawwwran.github.io/hwnhub/chrome/com.hawwwran.tasket/updates.xml"
   },
   {
+    "app_id": "cz.simpleway.uprdconnector",
+    "kind": "flatpak",
+    "name": "uprd-connector",
+    "version": "0.1.0",
+    "updated": "2026-12-14",
+    "branch": "stable",
+    "flatpakref": "cz.simpleway.uprdconnector.flatpakref"
+  },
+  {
     "app_id": "com.hawwwran.waketracker",
     "kind": "apk",
     "name": "Wake Tracker",
