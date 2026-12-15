@@ -166,6 +166,7 @@
       <a href="#linux" data-hub="linux">Linux <span class="count">5</span></a>
       <a href="#android" data-hub="android">Android <span class="count">6</span></a>
       <a href="#chrome" data-hub="chrome">Chrome <span class="count">1</span></a>
+      <a href="#rust" data-hub="rust">Rust <span class="count">1</span></a>
     </nav>
 
     <div class="hubs">
@@ -304,6 +305,40 @@ D0 DA B6 C3 CD 9F 92 8C
       <p>
         A <code>CRX</code> link above downloads the package. Chrome does not
         install one opened from a web page.
+      </p>
+    </section>
+
+    <section class="hub" id="rust">
+      <h2>Rust crates</h2>
+      <div class="items">
+      <div class="item">
+        <span class="item-name">tasket-probe</span>
+        <span class="item-version">0.1.0</span>
+        <span class="item-updated">2026-12-15</span>
+        <a class="item-link" href="cargo/crates/tasket-probe/tasket-probe-0.1.0.crate">.crate</a>
+        <div class="item-detail"><p>Lets Tasket pick a widget in the dev build of a Rust desktop app, for a task about it</p><pre><code>tasket-probe = { version = &quot;0.1.0&quot;, registry = &quot;hwnhub&quot; }</code></pre></div>
+      </div>
+      </div>
+
+      <h3>Using a crate</h3>
+      <p>
+        Name the registry once, in the project's <code>.cargo/config.toml</code>
+        or in <code>~/.cargo/config.toml</code>:
+      </p>
+      <pre><code>[registries.hwnhub]
+index = "sparse+https://hawwwran.github.io/hwnhub/cargo/index/"</code></pre>
+      <p>
+        Then put the line under a crate above into the
+        <code>[dependencies]</code> of <code>Cargo.toml</code>.
+      </p>
+
+      <h3>How it works</h3>
+      <p>
+        A Cargo registry made of plain files. Cargo reads the index from the
+        address above and checks every download against the SHA-256 the index
+        gives for it. A published version is never replaced, so a
+        <code>Cargo.lock</code> keeps naming the same file. There is no search:
+        <code>cargo search</code> finds nothing here.
       </p>
     </section>
     </div>

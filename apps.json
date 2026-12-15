@@ -89,6 +89,15 @@
     "update_url": "https://hawwwran.github.io/hwnhub/chrome/com.hawwwran.tasket/updates.xml"
   },
   {
+    "app_id": "tasket-probe",
+    "kind": "crate",
+    "name": "tasket-probe",
+    "version": "0.1.0",
+    "updated": "2026-12-15",
+    "description": "Lets Tasket pick a widget in the dev build of a Rust desktop app, for a task about it",
+    "crate": "cargo/crates/tasket-probe/tasket-probe-0.1.0.crate"
+  },
+  {
     "app_id": "cz.simpleway.uprdconnector",
     "kind": "flatpak",
     "name": "uprd-connector",
