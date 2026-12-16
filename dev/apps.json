@@ -1,0 +1,11 @@
+[
+  {
+    "app_id": "com.hawwwran.EasyPlayer",
+    "kind": "flatpak",
+    "name": "Easy Player",
+    "version": "0.1.1",
+    "updated": "2026-12-16",
+    "branch": "stable",
+    "flatpakref": "com.hawwwran.EasyPlayer.flatpakref"
+  }
+]

@@ -56,6 +56,30 @@
     }
     header p { margin: 0; color: var(--muted); }
 
+    /* hwnhub-dev's page is the same wall under construction: tape along the
+       top of the window, and a loose brick beside the name that says dev. */
+    .dev::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      height: 8px;
+      background: repeating-linear-gradient(-45deg,
+        var(--wall) 0 12px, var(--on-wall) 12px 24px);
+    }
+    .dev-tag {
+      display: inline-block;
+      margin-left: 0.4rem;
+      padding: 0.15rem 0.5rem 0.25rem;
+      background: var(--wall);
+      color: var(--on-wall);
+      border: 3px solid var(--mortar);
+      border-radius: 5px;
+      font-size: 0.45em;
+      letter-spacing: 0;
+      vertical-align: 0.4em;
+      transform: rotate(-5deg);
+    }
+
     /* The tabs are a course of the wall: a brick per hub, and the brick of
        the hub that is open takes the panel's colour. */
     .wall {
@@ -152,7 +176,7 @@
     footer { margin-top: 2rem; font-size: 0.85em; color: var(--muted); }
   </style>
 </head>
-<body>
+<body class="main">
   <header>
     <img src="icons/hwnhub-icon-128x128.png" alt="">
     <div>
