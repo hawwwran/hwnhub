@@ -101,10 +101,10 @@
     "app_id": "tasket-probe-macros",
     "kind": "crate",
     "name": "tasket-probe-macros",
-    "version": "0.1.0",
-    "updated": "2026-12-15",
+    "version": "0.1.1",
+    "updated": "2026-12-16",
     "description": "Marks the widgets an Iced view lays out with where they are written, for tasket-probe's picks",
-    "crate": "cargo/crates/tasket-probe-macros/tasket-probe-macros-0.1.0.crate"
+    "crate": "cargo/crates/tasket-probe-macros/tasket-probe-macros-0.1.1.crate"
   },
   {
     "app_id": "cz.simpleway.uprdconnector",
