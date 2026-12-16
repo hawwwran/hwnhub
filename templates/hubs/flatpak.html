@@ -5,8 +5,8 @@
 
       <h3>Adding the channel by hand</h3>
       <p>Clicking any <code>install</code> link above does this for you. If you'd rather use the CLI:</p>
-      <pre><code>flatpak remote-add --if-not-exists hwnhub \
-  @CHANNEL_URL@hwnhub.flatpakrepo</code></pre>
+      <pre><code>flatpak remote-add --if-not-exists @REMOTE_NAME@ \
+  @CHANNEL_URL@@REMOTE_NAME@.flatpakrepo</code></pre>
 
       <h3>How it works</h3>
       <p>

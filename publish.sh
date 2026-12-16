@@ -25,8 +25,8 @@
 #
 # --dev publishes into hwnhub-dev instead: a second OSTree repo, in dev/ of the
 # site, for dev builds of the same app IDs that only the owner installs (an
-# app built with Tasket's widget picker, for one). No page lists it, and
-# apps.json does not record it.
+# app built with Tasket's widget picker, for one). It is listed in dev/apps.json
+# and on hwnhub-dev's own page, dev/index.html, not on hwnhub's.
 
 set -u
 
@@ -85,8 +85,8 @@ done
 # remote that users add for it.
 if [ "$DEV" = 1 ]; then
     REPO_FOLDER="dev"
-    REMOTE_NAME="hwnhub-dev"
-    REMOTE_URL="${HWNHUB_REMOTE_URL}dev/"
+    REMOTE_NAME="$HWNHUB_DEV_REMOTE_NAME"
+    REMOTE_URL="$HWNHUB_DEV_REMOTE_URL"
     REMOTE_COMMENT="Dev builds of hawwwran's apps, for their owner"
 else
     REPO_FOLDER="."
@@ -178,8 +178,8 @@ fi
 
 # ----- merge build objects into gh-pages -----------------------------------
 
-# What lib/channel.sh does on the site's root (apps.json, the landing page,
-# the channel icons) is done for hwnhub only, whose repo folder is the root.
+# lib/channel.sh's apps.json and landing page are the repo folder's own:
+# hwnhub's at the root, hwnhub-dev's in dev/. The channel icons stay at the root.
 mkdir -p "$WORKTREE/$REPO_FOLDER" || die "cannot make $REPO_FOLDER/ on gh-pages"
 cd "$WORKTREE/$REPO_FOLDER"
 
@@ -238,10 +238,8 @@ done
 gpg --export "$GPG_KEY_LONG" > pubkey.gpg
 GPG_KEY_B64=$(base64 -w0 pubkey.gpg)
 
-if [ "$DEV" = 0 ]; then
-    channel_register_app flatpak "$APP_ID" "$APP_NAME" "$VERSION" \
-        "branch=$BRANCH" "flatpakref=$APP_ID.flatpakref"
-fi
+channel_register_app flatpak "$APP_ID" "$APP_NAME" "$VERSION" \
+    "branch=$BRANCH" "flatpakref=$APP_ID.flatpakref"
 
 # Per-app .flatpakref — clicking this in a browser installs the app + adds
 # the channel's remote on first install. GPGKey is inline base64 so the user
@@ -357,7 +355,11 @@ Icon=${HWNHUB_ICON_URL}
 GPGKey=${GPG_KEY_B64}
 EOF
 
-[ "$DEV" = 1 ] || channel_render_index
+if [ "$DEV" = 1 ]; then
+    channel_render_index dev
+else
+    channel_render_index
+fi
 
 # ----- final summary + signing ---------------------------------------------
 
@@ -394,7 +396,7 @@ fi
 
 echo ""
 info "Channel state after this publish:"
-[ "$DEV" = 1 ] || echo -e "  Landing page : ${CYAN}${HWNHUB_REMOTE_URL}${NC}"
+echo -e "  Landing page : ${CYAN}${REMOTE_URL}${NC}"
 echo -e "  Remote       : ${CYAN}${REMOTE_URL}${REMOTE_NAME}.flatpakrepo${NC}"
 echo -e "  Install URL  : ${CYAN}${REMOTE_URL}${APP_ID}.flatpakref${NC}"
 echo -e "  Branch       : ${CYAN}${BRANCH}${NC}"

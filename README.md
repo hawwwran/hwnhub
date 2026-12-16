@@ -37,12 +37,16 @@ has a folder `chrome/<app-id>/` with its CRX and `updates.xml`, the update
 manifest Chrome reads. The Cargo registry is `cargo/`: the index in
 `cargo/index/` (`config.json` and a file per crate, such as
 `cargo/index/ta/sk/tasket-probe`) and the packages under `cargo/crates/`.
-`dev/` is hwnhub-dev, a second OSTree repo with its own `.flatpakref` files and
-`hwnhub-dev.flatpakrepo`, for dev builds of the same apps (see Dev builds below).
+`dev/` is hwnhub-dev, a second OSTree repo with its own `.flatpakref` files,
+`hwnhub-dev.flatpakrepo`, `apps.json` and `index.html`, for dev builds of the
+same apps (see Dev builds below).
 
 The landing page has a tab per hub, and `index.html#android` opens that hub's
 tab. A hub is an entry in `HUBS` in `lib/page.py` and a panel in
 `templates/hubs/`; a new format adds both, and a publish script of its own.
+hwnhub-dev's page (`lib/page.py --dev`) is the same page with only its Flatpak
+dev builds, the panel `templates/hubs/flatpak-dev.html`, and a twist that marks
+it as dev: tape along the top and a `dev` brick beside the name.
 
 ## Installing an app from this channel
 
@@ -134,9 +138,11 @@ publish. Debug symbols (`runtime/<id>.Debug`) are not published.
 
 `publish.sh --dev` publishes into hwnhub-dev, the OSTree repo in `dev/`, instead:
 a build of the same app ID and branch that only the owner installs, such as one
-that holds Tasket's widget picker. It leaves `apps.json` and the landing page
-alone, so no page lists it. An app's release can publish both from the same tag:
-the standard build, then the dev build with `--dev`.
+that holds Tasket's widget picker. It leaves hwnhub's `apps.json` and landing
+page alone and lists the build on hwnhub-dev's own, in `dev/`:
+https://hawwwran.github.io/hwnhub/dev/, which hwnhub's page does not link to. An
+app's release can publish both from the same tag: the standard build, then the
+dev build with `--dev`.
 
 To use the dev build of an installed app, add the remote once and install the
 app again from it. Its data in `~/.var/app/<app-id>` stays, and its updates come
@@ -280,7 +286,8 @@ must never change.
 
 Every publish renders `index.html` as its last step, so a change to
 `templates/` or `lib/page.py` shows on the channel only after the next release
-of some app. To bring it there without one:
+of some app. To bring it there without one (hwnhub-dev's page included, once
+`dev/apps.json` exists):
 
 ```
 ./render-page.sh          # renders and commits on the local gh-pages

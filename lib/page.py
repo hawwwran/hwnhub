@@ -6,12 +6,16 @@ and its own instructions. A hub is an entry in HUBS and a panel in
 templates/hubs/; nothing else on the page knows the formats. Run from the
 gh-pages worktree, which holds apps.json and the served files that decide
 whether a hub is shown.
+
+With --dev it renders hwnhub-dev's page instead, run from dev/ with the
+apps.json there: the same page with only the Flatpak dev builds, and a twist
+that tells the two apart.
 """
 
 import argparse
 import html
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -34,6 +38,8 @@ class Hub:
     is_served: Callable[[list], bool]
     # What an entry shows under its row, as HTML.
     detail: Callable[[dict], str] = lambda entry: ""
+    # Its panel in templates/hubs/, when that is not named after the kind.
+    panel: str = ""
 
 
 def crate_detail(entry):
@@ -43,11 +49,13 @@ def crate_detail(entry):
     return f"{summary}<pre><code>{html.escape(line)}</code></pre>"
 
 
+FLATPAK = Hub("flatpak", "linux", "Linux", "flatpakref", "install",
+              "No apps published yet.",
+              # The channel's root is the Flatpak remote.
+              lambda apps: True)
+
 HUBS = [
-    Hub("flatpak", "linux", "Linux", "flatpakref", "install",
-        "No apps published yet.",
-        # The channel's root is the Flatpak remote.
-        lambda apps: True),
+    FLATPAK,
     Hub("apk", "android", "Android", "apk", "APK",
         "No apps published yet.",
         lambda apps: Path("fdroid/repo/entry.jar").exists()),
@@ -59,6 +67,10 @@ HUBS = [
         lambda apps: Path("cargo/index/config.json").exists(),
         crate_detail),
 ]
+
+# hwnhub-dev's page: its Flatpak dev builds, and how to switch an installed
+# app to one.
+DEV_HUBS = [replace(FLATPAK, empty="No dev builds published yet.", panel="flatpak-dev")]
 
 
 def entries_of(hub, apps):
@@ -93,13 +105,13 @@ def tab(hub, count):
 
 
 def panel(hub, entries, templates):
-    body = (templates / "hubs" / f"{hub.kind}.html").read_text()
+    body = (templates / "hubs" / f"{hub.panel or hub.kind}.html").read_text()
     body = body.replace("@ITEMS@", item_list(hub, entries)).rstrip("\n")
     return f'    <section class="hub" id="{hub.slug}">\n{body}\n    </section>'
 
 
-def render(templates, apps, values):
-    served = [hub for hub in HUBS if hub.is_served(apps)]
+def render(templates, apps, values, hubs=HUBS):
+    served = [hub for hub in hubs if hub.is_served(apps)]
     listed = [(hub, entries_of(hub, apps)) for hub in served]
     page = (templates / "index.html.tmpl").read_text()
     page = (page
@@ -113,6 +125,10 @@ def render(templates, apps, values):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--templates", required=True, type=Path)
+    parser.add_argument("--dev", action="store_true",
+                        help="render hwnhub-dev's page, from dev/")
+    # The Flatpak remote the page is for: its name and its address.
+    parser.add_argument("--remote-name", required=True)
     parser.add_argument("--channel-url", required=True)
     parser.add_argument("--fdroid-url", required=True)
     parser.add_argument("--fdroid-fingerprint", required=True)
@@ -129,14 +145,36 @@ def main():
     pairs = [fingerprint[i:i + 2] for i in range(0, len(fingerprint), 2)]
     spaced = "\n".join(" ".join(pairs[i:i + 8]) for i in range(0, len(pairs), 8))
 
+    name = html.escape(args.remote_name, quote=False)
+    if args.dev:
+        hubs = DEV_HUBS
+        header = {
+            "PAGE": "dev",
+            "HEADING": 'hwnhub <span class="dev-tag">dev</span>',
+            "TAGLINE": "Dev builds of hawwwran's apps, for their owner.",
+            # The channel's icons are at the site's root, one folder up.
+            "ICONS": "../icons/",
+        }
+    else:
+        hubs = HUBS
+        header = {
+            "PAGE": "main",
+            "HEADING": name,
+            "TAGLINE": "A self-hosted channel for hawwwran's software.",
+            "ICONS": "icons/",
+        }
+
     page = render(args.templates, apps, {
+        **header,
+        "TITLE": name,
+        "REMOTE_NAME": name,
         "CHANNEL_URL": html.escape(args.channel_url),
         "FDROID_ADD_LINK": html.escape(add_link),
         "FDROID_URL": html.escape(args.fdroid_url),
         "FDROID_FINGERPRINT": spaced,
         "CARGO_INDEX": html.escape(args.cargo_index),
         "REGISTRY_NAME": REGISTRY_NAME,
-    })
+    }, hubs)
     Path("index.html").write_text(page)
 
 

@@ -7,7 +7,7 @@
 # HWNHUB_REPO_DIR to the root of the hwnhub clone before sourcing.
 # The functions that work on the served files (channel_register_app,
 # channel_copy_icons, channel_render_index) expect the gh-pages worktree as the
-# current directory.
+# current directory, or for hwnhub-dev its folder dev/ in it.
 
 HWNHUB_REMOTE_URL="https://hawwwran.github.io/hwnhub/"
 # The F-Droid repo's address is what phones store: changing it means adding the
@@ -21,6 +21,11 @@ HWNHUB_FDROID_FINGERPRINT="9F54FFECF5AB76A015A71D9CC81F1F02D0DAB6C3CD9F928C70D94
 # Cargo.lock that uses a crate from here records this address, and a published
 # crate that depends on another one from here carries it too.
 HWNHUB_CARGO_INDEX="sparse+${HWNHUB_REMOTE_URL}cargo/index/"
+# hwnhub-dev: a second Flatpak remote in dev/ of the site, for dev builds of the
+# same apps that only their owner installs (publish.sh --dev). It has an
+# apps.json and a landing page of its own there.
+HWNHUB_DEV_REMOTE_NAME="hwnhub-dev"
+HWNHUB_DEV_REMOTE_URL="${HWNHUB_REMOTE_URL}dev/"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -177,11 +182,16 @@ channel_copy_icons() {
 }
 
 # Landing page, re-rendered from apps.json so newly published apps show up.
-# lib/page.py says which hubs it has and when each is shown.
+# lib/page.py says which hubs it has and when each is shown. With "dev", it is
+# hwnhub-dev's page, rendered in dev/.
 channel_render_index() {
-    python3 -I "$HWNHUB_REPO_DIR/lib/page.py" \
+    if [ "${1:-}" = dev ]; then
+        set -- --dev --remote-name "$HWNHUB_DEV_REMOTE_NAME" --channel-url "$HWNHUB_DEV_REMOTE_URL"
+    else
+        set -- --remote-name hwnhub --channel-url "$HWNHUB_REMOTE_URL"
+    fi
+    python3 -I "$HWNHUB_REPO_DIR/lib/page.py" "$@" \
         --templates "$HWNHUB_REPO_DIR/templates" \
-        --channel-url "$HWNHUB_REMOTE_URL" \
         --fdroid-url "$HWNHUB_FDROID_URL" \
         --fdroid-fingerprint "$HWNHUB_FDROID_FINGERPRINT" \
         --cargo-index "$HWNHUB_CARGO_INDEX" || die "failed to render index.html"

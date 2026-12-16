@@ -1,0 +1,25 @@
+      <h2>Linux dev builds (Flatpak)</h2>
+      <div class="items">
+@ITEMS@
+      </div>
+
+      <h3>What these are</h3>
+      <p>
+        Builds of the same apps as on <a href="../">hwnhub</a>, under the same app
+        IDs, for their owner: a dev build holds what the public one leaves out, such
+        as Tasket's widget picker, with the permissions it needs. The app shows
+        <code>dev</code> after its version.
+      </p>
+
+      <h3>Switching an installed app</h3>
+      <p>
+        Add the remote once, then install the app again from it. Its data stays,
+        and its updates come from @REMOTE_NAME@ from then on:
+      </p>
+      <pre><code>flatpak remote-add --if-not-exists @REMOTE_NAME@ \
+  @CHANNEL_URL@@REMOTE_NAME@.flatpakrepo
+flatpak install --reinstall @REMOTE_NAME@ &lt;app-id&gt;</code></pre>
+      <p>
+        Installing it again the same way from hwnhub's remote goes back to the
+        public build. For an app installed per user, add <code>--user</code>.
+      </p>

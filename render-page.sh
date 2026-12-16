@@ -4,7 +4,8 @@
 # Every publish script renders the page as its last step, so a change to
 # templates/ or lib/page.py reaches the channel only with the next release of
 # some app. This script brings it there now: it renders index.html from the
-# apps.json on gh-pages, copies the channel icons, and commits.
+# apps.json on gh-pages, and hwnhub-dev's dev/index.html from dev/apps.json,
+# copies the channel icons, and commits.
 #
 # Usage:
 #   render-page.sh [--push]
@@ -55,11 +56,20 @@ cd "$WORKTREE" || die "cannot enter $WORKTREE"
 channel_copy_icons
 channel_render_index
 
+# hwnhub-dev's page, once a dev build was published there.
+if [ -f dev/apps.json ]; then
+    cd dev || die "cannot enter dev/"
+    channel_render_index dev
+    cd "$WORKTREE" || die "cannot enter $WORKTREE"
+fi
+
 channel_commit "Render the landing page"
 
 echo ""
 info "Channel state after this render:"
 echo -e "  Landing page : ${CYAN}${HWNHUB_REMOTE_URL}${NC}"
+[ -f "$WORKTREE/dev/index.html" ] \
+    && echo -e "  Dev page     : ${CYAN}${HWNHUB_DEV_REMOTE_URL}${NC}"
 echo ""
 
 channel_push "$PUSH"
