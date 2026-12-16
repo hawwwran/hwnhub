@@ -92,10 +92,10 @@
     "app_id": "tasket-probe",
     "kind": "crate",
     "name": "tasket-probe",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "updated": "2026-12-16",
     "description": "Lets Tasket pick a widget in the dev build of a Rust desktop app, for a task about it",
-    "crate": "cargo/crates/tasket-probe/tasket-probe-0.1.1.crate"
+    "crate": "cargo/crates/tasket-probe/tasket-probe-0.1.2.crate"
   },
   {
     "app_id": "tasket-probe-macros",
