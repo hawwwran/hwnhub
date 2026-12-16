@@ -1,0 +1,10 @@
+[core]
+repo_version=1
+mode=archive-z2
+indexed-deltas=true
+
+[flatpak]
+title=hwnhub-dev
+comment=Dev builds of hawwwran's apps, for their owner
+homepage=https://github.com/hawwwran/hwnhub
+icon=https://hawwwran.github.io/hwnhub/icons/hwnhub-icon-128x128.png
