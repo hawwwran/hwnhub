@@ -49,7 +49,7 @@ def crate_detail(entry):
     return f"{summary}<pre><code>{html.escape(line)}</code></pre>"
 
 
-FLATPAK = Hub("flatpak", "linux", "Linux", "flatpakref", "install",
+FLATPAK = Hub("flatpak", "flatpak", "Flatpak", "flatpakref", "install",
               "No apps published yet.",
               # The channel's root is the Flatpak remote.
               lambda apps: True)
