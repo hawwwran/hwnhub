@@ -17,10 +17,16 @@
 #     --gpg-key      <KEYID> \
 #     [--prebuilt-repo /tmp/some-built-repo] \
 #     [--branch stable] \
+#     [--dev] \
 #     [--push]
 #
 # By default the script stops before pushing, leaving the worktree in place so
 # the user can inspect the diff. Pass --push to publish for real.
+#
+# --dev publishes into hwnhub-dev instead: a second OSTree repo, in dev/ of the
+# site, for dev builds of the same app IDs that only the owner installs (an
+# app built with Tasket's widget picker, for one). No page lists it, and
+# apps.json does not record it.
 
 set -u
 
@@ -29,8 +35,6 @@ HWNHUB_REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HWNHUB_REPO_DIR/lib/channel.sh" || { echo "error: lib/channel.sh missing: run from a hwnhub clone" >&2; exit 1; }
 
 HWNHUB_ICON_URL="${HWNHUB_REMOTE_URL}icons/hwnhub-icon-128x128.png"
-HWNHUB_TITLE="hwnhub"
-HWNHUB_COMMENT="Self-hosted Flatpak channel for hawwwran's apps"
 HWNHUB_HOMEPAGE="https://github.com/hawwwran/hwnhub"
 
 # ----- args ------------------------------------------------------------------
@@ -43,6 +47,7 @@ VERSION=""
 GPG_KEY=""
 PREBUILT_REPO=""
 BRANCH="stable"
+DEV=0
 PUSH=0
 
 while [ $# -gt 0 ]; do
@@ -60,6 +65,7 @@ while [ $# -gt 0 ]; do
         --gpg-key)        GPG_KEY="$2";       shift 2 ;;
         --prebuilt-repo)  PREBUILT_REPO="$2"; shift 2 ;;
         --branch)         BRANCH="$2";        shift 2 ;;
+        --dev)            DEV=1;              shift   ;;
         --push)           PUSH=1;             shift   ;;
         -h|--help)
             sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
@@ -74,6 +80,20 @@ done
 [ -n "$APP_NAME" ]   || die "--app-name is required"
 [ -n "$VERSION" ]    || die "--version is required (no leading v)"
 [ -n "$GPG_KEY" ]    || die "--gpg-key is required (see README for one-time setup)"
+
+# The OSTree repo this publish goes into, as a folder of gh-pages, and the
+# remote that users add for it.
+if [ "$DEV" = 1 ]; then
+    REPO_FOLDER="dev"
+    REMOTE_NAME="hwnhub-dev"
+    REMOTE_URL="${HWNHUB_REMOTE_URL}dev/"
+    REMOTE_COMMENT="Dev builds of hawwwran's apps, for their owner"
+else
+    REPO_FOLDER="."
+    REMOTE_NAME="hwnhub"
+    REMOTE_URL="$HWNHUB_REMOTE_URL"
+    REMOTE_COMMENT="Self-hosted Flatpak channel for hawwwran's apps"
+fi
 
 if [ -z "$PREBUILT_REPO" ]; then
     [ -n "$MANIFEST" ] || die "--manifest is required unless --prebuilt-repo is given"
@@ -158,10 +178,13 @@ fi
 
 # ----- merge build objects into gh-pages -----------------------------------
 
-cd "$WORKTREE"
+# What lib/channel.sh does on the site's root (apps.json, the landing page,
+# the channel icons) is done for hwnhub only, whose repo folder is the root.
+mkdir -p "$WORKTREE/$REPO_FOLDER" || die "cannot make $REPO_FOLDER/ on gh-pages"
+cd "$WORKTREE/$REPO_FOLDER"
 
 if [ ! -d objects ]; then
-    info "Initialising archive-z2 OSTree repo on gh-pages..."
+    info "Initialising archive-z2 OSTree repo in $REPO_FOLDER/ on gh-pages..."
     ostree init --repo=. --mode=archive-z2
     ok "repo initialised"
 fi
@@ -215,11 +238,13 @@ done
 gpg --export "$GPG_KEY_LONG" > pubkey.gpg
 GPG_KEY_B64=$(base64 -w0 pubkey.gpg)
 
-channel_register_app flatpak "$APP_ID" "$APP_NAME" "$VERSION" \
-    "branch=$BRANCH" "flatpakref=$APP_ID.flatpakref"
+if [ "$DEV" = 0 ]; then
+    channel_register_app flatpak "$APP_ID" "$APP_NAME" "$VERSION" \
+        "branch=$BRANCH" "flatpakref=$APP_ID.flatpakref"
+fi
 
 # Per-app .flatpakref — clicking this in a browser installs the app + adds
-# the hwnhub remote on first install. GPGKey is inline base64 so the user
+# the channel's remote on first install. GPGKey is inline base64 so the user
 # doesn't have to trust the URL alone.
 #
 # It also carries the app's summary, description, homepage and icon, taken
@@ -240,7 +265,7 @@ if [ -n "$APP_REF" ]; then
     mkdir -p icons
     if ostree --repo="$BUILD_REPO" cat "$APP_REF" "/files/share/app-info/icons/flatpak/128x128/${APP_ID}.png" \
         > "icons/${APP_ID}.png" 2>/dev/null && [ -s "icons/${APP_ID}.png" ]; then
-        APP_ICON_URL="${HWNHUB_REMOTE_URL}icons/${APP_ID}.png"
+        APP_ICON_URL="${REMOTE_URL}icons/${APP_ID}.png"
     else
         rm -f "icons/${APP_ID}.png"
     fi
@@ -248,16 +273,19 @@ fi
 [ -s "$APPSTREAM_GZ" ] || warn "no AppStream data in the build: ${APP_ID}.flatpakref gets no description"
 
 python3 - "$HWNHUB_REPO_DIR/templates/app.flatpakref.tmpl" "$APP_ID" "$APP_NAME" \
-    "$GPG_KEY_B64" "$APP_ICON_URL" "$APPSTREAM_GZ" <<'PYEOF' || die "failed to write ${APP_ID}.flatpakref"
+    "$GPG_KEY_B64" "$APP_ICON_URL" "$APPSTREAM_GZ" "$REMOTE_URL" "$REMOTE_NAME" \
+    <<'PYEOF' || die "failed to write ${APP_ID}.flatpakref"
 import gzip
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-tmpl, app_id, app_name, gpg_key, icon_url, appstream_gz = sys.argv[1:7]
+tmpl, app_id, app_name, gpg_key, icon_url, appstream_gz, remote_url, remote_name = sys.argv[1:9]
 text = (Path(tmpl).read_text(encoding="utf-8")
         .replace("@APP_ID@", app_id)
         .replace("@APP_NAME@", app_name)
+        .replace("@REMOTE_URL@", remote_url)
+        .replace("@REMOTE_NAME@", remote_name)
         .replace("@GPG_KEY_BASE64@", gpg_key))
 
 LANG = "{http://www.w3.org/XML/1998/namespace}lang"
@@ -314,22 +342,22 @@ text += "".join(f"{key}={keyfile_value(value)}\n" for key, value in extra.items(
 Path(f"{app_id}.flatpakref").write_text(text, encoding="utf-8")
 PYEOF
 
-channel_copy_icons
+[ "$DEV" = 1 ] || channel_copy_icons
 
 # Channel-wide .flatpakrepo — lets users add the remote without installing
 # any specific app. Rewritten on every publish, so a rotated key or changed
 # channel metadata is picked up automatically.
-cat > hwnhub.flatpakrepo <<EOF
+cat > "${REMOTE_NAME}.flatpakrepo" <<EOF
 [Flatpak Repo]
-Title=${HWNHUB_TITLE}
-Url=${HWNHUB_REMOTE_URL}
+Title=${REMOTE_NAME}
+Url=${REMOTE_URL}
 Homepage=${HWNHUB_HOMEPAGE}
-Comment=${HWNHUB_COMMENT}
+Comment=${REMOTE_COMMENT}
 Icon=${HWNHUB_ICON_URL}
 GPGKey=${GPG_KEY_B64}
 EOF
 
-channel_render_index
+[ "$DEV" = 1 ] || channel_render_index
 
 # ----- final summary + signing ---------------------------------------------
 
@@ -344,8 +372,8 @@ info "Regenerating AppStream summary and static deltas..."
 # file name for a .flatpak install, the app name for a .flatpakref install.
 if ! flatpak build-update-repo \
     --gpg-sign="$GPG_KEY_LONG" \
-    --title="$HWNHUB_TITLE" \
-    --comment="$HWNHUB_COMMENT" \
+    --title="$REMOTE_NAME" \
+    --comment="$REMOTE_COMMENT" \
     --homepage="$HWNHUB_HOMEPAGE" \
     --icon="$HWNHUB_ICON_URL" \
     --generate-static-deltas \
@@ -358,12 +386,17 @@ ok "summary signed and updated"
 
 # ----- commit + (maybe) push ----------------------------------------------
 
-channel_commit "Publish ${APP_ID} ${VERSION}"
+if [ "$DEV" = 1 ]; then
+    channel_commit "Publish ${APP_ID} ${VERSION} into ${REMOTE_NAME}"
+else
+    channel_commit "Publish ${APP_ID} ${VERSION}"
+fi
 
 echo ""
 info "Channel state after this publish:"
-echo -e "  Landing page : ${CYAN}${HWNHUB_REMOTE_URL}${NC}"
-echo -e "  Install URL  : ${CYAN}${HWNHUB_REMOTE_URL}${APP_ID}.flatpakref${NC}"
+[ "$DEV" = 1 ] || echo -e "  Landing page : ${CYAN}${HWNHUB_REMOTE_URL}${NC}"
+echo -e "  Remote       : ${CYAN}${REMOTE_URL}${REMOTE_NAME}.flatpakrepo${NC}"
+echo -e "  Install URL  : ${CYAN}${REMOTE_URL}${APP_ID}.flatpakref${NC}"
 echo -e "  Branch       : ${CYAN}${BRANCH}${NC}"
 echo -e "  Signed by    : ${CYAN}${GPG_KEY_LONG}${NC}"
 echo ""

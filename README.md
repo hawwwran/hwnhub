@@ -27,7 +27,7 @@ This repo carries the **tooling** on `main` and the **served channel** on
 | Branch     | Contents                                                                   | Who reads it        |
 |------------|----------------------------------------------------------------------------|---------------------|
 | `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `publish-crate.sh` (Rust), `render-page.sh`, `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
-| `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, F-Droid repo (`fdroid/`), Chrome extensions (`chrome/`), Cargo registry (`cargo/`), `apps.json`, `index.html` | End users via Pages |
+| `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, dev builds (`dev/`), F-Droid repo (`fdroid/`), Chrome extensions (`chrome/`), Cargo registry (`cargo/`), `apps.json`, `index.html` | End users via Pages |
 
 On `gh-pages` the Flatpak side sits at the root and the Android side under
 `fdroid/`: `fdroid/repo/` is what phones read (APKs, icons, the signed index),
@@ -37,6 +37,8 @@ has a folder `chrome/<app-id>/` with its CRX and `updates.xml`, the update
 manifest Chrome reads. The Cargo registry is `cargo/`: the index in
 `cargo/index/` (`config.json` and a file per crate, such as
 `cargo/index/ta/sk/tasket-probe`) and the packages under `cargo/crates/`.
+`dev/` is hwnhub-dev, a second OSTree repo with its own `.flatpakref` files and
+`hwnhub-dev.flatpakrepo`, for dev builds of the same apps (see Dev builds below).
 
 The landing page has a tab per hub, and `index.html#android` opens that hub's
 tab. A hub is an entry in `HUBS` in `lib/page.py` and a panel in
@@ -127,6 +129,28 @@ In practice this is invoked by each app's `release-*.sh` script, not by hand.
 Each app keeps its current build and the two before it in the channel, for
 updates by static delta and for downgrades; older builds are pruned on the next
 publish. Debug symbols (`runtime/<id>.Debug`) are not published.
+
+#### Dev builds (hwnhub-dev)
+
+`publish.sh --dev` publishes into hwnhub-dev, the OSTree repo in `dev/`, instead:
+a build of the same app ID and branch that only the owner installs, such as one
+that holds Tasket's widget picker. It leaves `apps.json` and the landing page
+alone, so no page lists it. An app's release can publish both from the same tag:
+the standard build, then the dev build with `--dev`.
+
+To use the dev build of an installed app, add the remote once and install the
+app again from it. Its data in `~/.var/app/<app-id>` stays, and its updates come
+from hwnhub-dev from then on:
+
+```bash
+flatpak remote-add --if-not-exists hwnhub-dev https://hawwwran.github.io/hwnhub/dev/hwnhub-dev.flatpakrepo
+flatpak install --reinstall hwnhub-dev com.hawwwran.notteams
+```
+
+`flatpak install --reinstall <remote> <app-id>` with hwnhub's remote goes back to
+the standard build: `flatpak remotes --columns=name,url` shows which name has the
+URL `https://hawwwran.github.io/hwnhub/`. For an app installed per user, add
+`--user` to the commands.
 
 ### Android
 
