@@ -38,6 +38,9 @@ class Hub:
     is_served: Callable[[list], bool]
     # What an entry shows under its row, as HTML.
     detail: Callable[[dict], str] = lambda entry: ""
+    # Where an entry's icon would be, from the page's folder. The row shows it
+    # when the file is there, and the first letter of the name when not.
+    icon: Callable[[dict], str] = lambda entry: ""
     # Its panel in templates/hubs/, when that is not named after the kind.
     panel: str = ""
 
@@ -49,19 +52,31 @@ def crate_detail(entry):
     return f"{summary}<pre><code>{html.escape(line)}</code></pre>"
 
 
+def channel_icon(entry):
+    # publish.sh puts a Flatpak's icon here: icons/ at the root for hwnhub, and
+    # for hwnhub-dev in dev/icons/, which is icons/ from its page.
+    return f"icons/{entry['app_id']}.png"
+
+
 FLATPAK = Hub("flatpak", "flatpak", "Flatpak", "flatpakref", "install",
               "No apps published yet.",
               # The channel's root is the Flatpak remote.
-              lambda apps: True)
+              lambda apps: True,
+              icon=channel_icon)
 
 HUBS = [
     FLATPAK,
     Hub("apk", "android", "Android", "apk", "APK",
         "No apps published yet.",
-        lambda apps: Path("fdroid/repo/entry.jar").exists()),
+        lambda apps: Path("fdroid/repo/entry.jar").exists(),
+        # F-Droid's copy of the icon in the APK.
+        icon=lambda entry: f"fdroid/repo/{entry['app_id']}/en-US/icon.png"),
     Hub("chrome", "chrome", "Chrome", "crx", "CRX",
         "No extensions published yet.",
-        lambda apps: any(app.get("kind") == "chrome" for app in apps)),
+        lambda apps: any(app.get("kind") == "chrome" for app in apps),
+        # An extension brings no icon of its own; one that shares a Flatpak's
+        # app ID shows that app's.
+        icon=channel_icon),
     Hub("crate", "rust", "Rust", "crate", ".crate",
         "No crates published yet.",
         lambda apps: Path("cargo/index/config.json").exists(),
@@ -78,13 +93,29 @@ def entries_of(hub, apps):
     return [app for app in apps if app.get("kind", "flatpak") == hub.kind]
 
 
+def item_icon(hub, entry):
+    path = hub.icon(entry)
+    if path and Path(path).is_file():
+        return f'<img class="item-icon" src="{html.escape(path)}" alt="" width="40" height="40">'
+    letter = html.escape(entry["name"][:1].upper())
+    return f'<span class="item-icon letter" aria-hidden="true">{letter}</span>'
+
+
 def item_list(hub, entries):
     if not entries:
         return f'      <p class="empty">{html.escape(hub.empty)}</p>'
     lines = []
     for entry in entries:
         lines.append('      <div class="item">')
-        lines.append(f'        <span class="item-name">{html.escape(entry["name"])}</span>')
+        lines.append(f'        {item_icon(hub, entry)}')
+        lines.append('        <div class="item-title">')
+        lines.append(f'          <span class="item-name">{html.escape(entry["name"])}</span>')
+        # A crate's ID is its name again. On a narrow screen it breaks after a dot.
+        app_id = entry.get("app_id", "")
+        if app_id and app_id != entry["name"]:
+            breakable = html.escape(app_id).replace(".", ".<wbr>")
+            lines.append(f'          <code class="item-id">{breakable}</code>')
+        lines.append('        </div>')
         lines.append(f'        <span class="item-version">{html.escape(entry["version"])}</span>')
         lines.append(f'        <span class="item-updated">{html.escape(entry.get("updated", ""))}</span>')
         if hub.link_key in entry:
