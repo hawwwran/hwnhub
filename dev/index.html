@@ -138,24 +138,49 @@
 
     .item {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 5rem 6.5rem 4rem;
-      align-items: baseline;
+      grid-template-columns: 2.5rem minmax(0, 1fr) 5rem 6.5rem 4rem;
+      align-items: center;
       column-gap: 0.75rem;
       padding: 0.7rem 0;
       border-top: 1px solid var(--line);
     }
     .item:last-child { border-bottom: 1px solid var(--line); }
+    .item-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 22%;
+      object-fit: contain;
+    }
+    /* What has no icon of its own gets a brick with its first letter. */
+    .item-icon.letter {
+      display: grid;
+      place-items: center;
+      background: var(--wall);
+      color: var(--on-wall);
+      border: 2px solid var(--mortar);
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+    .item-title { display: flex; flex-direction: column; min-width: 0; }
     .item-name { font-weight: 650; overflow-wrap: anywhere; }
+    /* One click selects the whole ID, to copy it. */
+    .item-id {
+      color: var(--muted);
+      font-size: 0.78em;
+      overflow-wrap: anywhere;
+      -webkit-user-select: all;
+      user-select: all;
+    }
     .item-version, .item-updated {
       font-variant-numeric: tabular-nums;
       color: var(--muted);
       font-size: 0.9em;
     }
     .item-link { justify-self: end; font-size: 0.9em; font-weight: 650; }
-    .item-detail { grid-column: 1 / -1; color: var(--muted); font-size: 0.9em; }
+    .item-detail { grid-column: 2 / -1; color: var(--muted); font-size: 0.9em; }
     .item-detail pre { margin: 0.4rem 0 0; color: var(--ink); }
     @media (max-width: 30rem) {
-      .item { grid-template-columns: minmax(0, 1fr) auto auto; }
+      .item { grid-template-columns: 2.5rem minmax(0, 1fr) auto auto; }
       .item-updated { display: none; }
       .hubs { padding: 0.25rem 1rem 1rem; }
       h1 { font-size: 2rem; }
@@ -195,13 +220,21 @@
       <h2>Linux dev builds (Flatpak)</h2>
       <div class="items">
       <div class="item">
-        <span class="item-name">Easy Player</span>
+        <img class="item-icon" src="icons/com.hawwwran.EasyPlayer.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">Easy Player</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>EasyPlayer</code>
+        </div>
         <span class="item-version">0.1.1</span>
         <span class="item-updated">2026-12-16</span>
         <a class="item-link" href="com.hawwwran.EasyPlayer.flatpakref">install</a>
       </div>
       <div class="item">
-        <span class="item-name">NotTeams</span>
+        <img class="item-icon" src="icons/com.hawwwran.notteams.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">NotTeams</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>notteams</code>
+        </div>
         <span class="item-version">0.4.5</span>
         <span class="item-updated">2026-12-17</span>
         <a class="item-link" href="com.hawwwran.notteams.flatpakref">install</a>

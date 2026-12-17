@@ -138,24 +138,49 @@
 
     .item {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 5rem 6.5rem 4rem;
-      align-items: baseline;
+      grid-template-columns: 2.5rem minmax(0, 1fr) 5rem 6.5rem 4rem;
+      align-items: center;
       column-gap: 0.75rem;
       padding: 0.7rem 0;
       border-top: 1px solid var(--line);
     }
     .item:last-child { border-bottom: 1px solid var(--line); }
+    .item-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 22%;
+      object-fit: contain;
+    }
+    /* What has no icon of its own gets a brick with its first letter. */
+    .item-icon.letter {
+      display: grid;
+      place-items: center;
+      background: var(--wall);
+      color: var(--on-wall);
+      border: 2px solid var(--mortar);
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+    .item-title { display: flex; flex-direction: column; min-width: 0; }
     .item-name { font-weight: 650; overflow-wrap: anywhere; }
+    /* One click selects the whole ID, to copy it. */
+    .item-id {
+      color: var(--muted);
+      font-size: 0.78em;
+      overflow-wrap: anywhere;
+      -webkit-user-select: all;
+      user-select: all;
+    }
     .item-version, .item-updated {
       font-variant-numeric: tabular-nums;
       color: var(--muted);
       font-size: 0.9em;
     }
     .item-link { justify-self: end; font-size: 0.9em; font-weight: 650; }
-    .item-detail { grid-column: 1 / -1; color: var(--muted); font-size: 0.9em; }
+    .item-detail { grid-column: 2 / -1; color: var(--muted); font-size: 0.9em; }
     .item-detail pre { margin: 0.4rem 0 0; color: var(--ink); }
     @media (max-width: 30rem) {
-      .item { grid-template-columns: minmax(0, 1fr) auto auto; }
+      .item { grid-template-columns: 2.5rem minmax(0, 1fr) auto auto; }
       .item-updated { display: none; }
       .hubs { padding: 0.25rem 1rem 1rem; }
       h1 { font-size: 2rem; }
@@ -198,31 +223,51 @@
       <h2>Linux apps (Flatpak)</h2>
       <div class="items">
       <div class="item">
-        <span class="item-name">Easy Player</span>
+        <img class="item-icon" src="icons/com.hawwwran.EasyPlayer.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">Easy Player</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>EasyPlayer</code>
+        </div>
         <span class="item-version">0.1.1</span>
         <span class="item-updated">2026-12-16</span>
         <a class="item-link" href="com.hawwwran.EasyPlayer.flatpakref">install</a>
       </div>
       <div class="item">
-        <span class="item-name">Flatpal</span>
+        <img class="item-icon" src="icons/io.github.hawwwran.flatpal.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">Flatpal</span>
+          <code class="item-id">io.<wbr>github.<wbr>hawwwran.<wbr>flatpal</code>
+        </div>
         <span class="item-version">1.1.1</span>
         <span class="item-updated">2026-11-27</span>
         <a class="item-link" href="io.github.hawwwran.flatpal.flatpakref">install</a>
       </div>
       <div class="item">
-        <span class="item-name">NotTeams</span>
+        <img class="item-icon" src="icons/com.hawwwran.notteams.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">NotTeams</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>notteams</code>
+        </div>
         <span class="item-version">0.4.5</span>
         <span class="item-updated">2026-12-17</span>
         <a class="item-link" href="com.hawwwran.notteams.flatpakref">install</a>
       </div>
       <div class="item">
-        <span class="item-name">Tasket</span>
+        <img class="item-icon" src="icons/com.hawwwran.tasket.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">Tasket</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>tasket</code>
+        </div>
         <span class="item-version">0.4.4</span>
         <span class="item-updated">2026-12-17</span>
         <a class="item-link" href="com.hawwwran.tasket.flatpakref">install</a>
       </div>
       <div class="item">
-        <span class="item-name">uprd-connector</span>
+        <img class="item-icon" src="icons/cz.simpleway.uprdconnector.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">uprd-connector</span>
+          <code class="item-id">cz.<wbr>simpleway.<wbr>uprdconnector</code>
+        </div>
         <span class="item-version">0.1.1</span>
         <span class="item-updated">2026-12-14</span>
         <a class="item-link" href="cz.simpleway.uprdconnector.flatpakref">install</a>
@@ -248,37 +293,61 @@
       <h2>Android apps (F-Droid)</h2>
       <div class="items">
       <div class="item">
-        <span class="item-name">MTG Scanner</span>
+        <img class="item-icon" src="fdroid/repo/com.hawwwran.mtgscanner/en-US/icon.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">MTG Scanner</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>mtgscanner</code>
+        </div>
         <span class="item-version">1.0.0</span>
         <span class="item-updated">2026-11-29</span>
         <a class="item-link" href="fdroid/repo/com.hawwwran.mtgscanner_3.apk">APK</a>
       </div>
       <div class="item">
-        <span class="item-name">On This Day</span>
+        <img class="item-icon" src="fdroid/repo/com.hawwwran.photosonthisday/en-US/icon.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">On This Day</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>photosonthisday</code>
+        </div>
         <span class="item-version">1.2.1</span>
         <span class="item-updated">2026-12-02</span>
         <a class="item-link" href="fdroid/repo/com.hawwwran.photosonthisday_10.apk">APK</a>
       </div>
       <div class="item">
-        <span class="item-name">Shushly</span>
+        <img class="item-icon" src="fdroid/repo/com.hawwwran.shushly/en-US/icon.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">Shushly</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>shushly</code>
+        </div>
         <span class="item-version">1.0.1</span>
         <span class="item-updated">2026-12-01</span>
         <a class="item-link" href="fdroid/repo/com.hawwwran.shushly_3.apk">APK</a>
       </div>
       <div class="item">
-        <span class="item-name">SolarDog</span>
+        <img class="item-icon" src="fdroid/repo/com.hawwwran.solardog/en-US/icon.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">SolarDog</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>solardog</code>
+        </div>
         <span class="item-version">0.1.2</span>
         <span class="item-updated">2026-12-01</span>
         <a class="item-link" href="fdroid/repo/com.hawwwran.solardog_4.apk">APK</a>
       </div>
       <div class="item">
-        <span class="item-name">StrumBook</span>
+        <img class="item-icon" src="fdroid/repo/com.hawwwran.strumbook/en-US/icon.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">StrumBook</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>strumbook</code>
+        </div>
         <span class="item-version">0.1.1</span>
         <span class="item-updated">2026-11-28</span>
         <a class="item-link" href="fdroid/repo/com.hawwwran.strumbook_2.apk">APK</a>
       </div>
       <div class="item">
-        <span class="item-name">Wake Tracker</span>
+        <img class="item-icon" src="fdroid/repo/com.hawwwran.waketracker/en-US/icon.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">Wake Tracker</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>waketracker</code>
+        </div>
         <span class="item-version">0.2.0</span>
         <span class="item-updated">2026-11-29</span>
         <a class="item-link" href="fdroid/repo/com.hawwwran.waketracker_2.apk">APK</a>
@@ -311,7 +380,11 @@ D0 DA B6 C3 CD 9F 92 8C
       <h2>Chrome extensions</h2>
       <div class="items">
       <div class="item">
-        <span class="item-name">Tasket</span>
+        <img class="item-icon" src="icons/com.hawwwran.tasket.png" alt="" width="40" height="40">
+        <div class="item-title">
+          <span class="item-name">Tasket</span>
+          <code class="item-id">com.<wbr>hawwwran.<wbr>tasket</code>
+        </div>
         <span class="item-version">0.4.2</span>
         <span class="item-updated">2026-12-14</span>
         <a class="item-link" href="chrome/com.hawwwran.tasket/com.hawwwran.tasket-0.4.2.crx">CRX</a>
@@ -336,14 +409,20 @@ D0 DA B6 C3 CD 9F 92 8C
       <h2>Rust crates</h2>
       <div class="items">
       <div class="item">
-        <span class="item-name">tasket-probe</span>
+        <span class="item-icon letter" aria-hidden="true">T</span>
+        <div class="item-title">
+          <span class="item-name">tasket-probe</span>
+        </div>
         <span class="item-version">0.1.2</span>
         <span class="item-updated">2026-12-16</span>
         <a class="item-link" href="cargo/crates/tasket-probe/tasket-probe-0.1.2.crate">.crate</a>
         <div class="item-detail"><p>Lets Tasket pick a widget in the dev build of a Rust desktop app, for a task about it</p><pre><code>tasket-probe = { version = &quot;0.1.2&quot;, registry = &quot;hwnhub&quot; }</code></pre></div>
       </div>
       <div class="item">
-        <span class="item-name">tasket-probe-macros</span>
+        <span class="item-icon letter" aria-hidden="true">T</span>
+        <div class="item-title">
+          <span class="item-name">tasket-probe-macros</span>
+        </div>
         <span class="item-version">0.1.2</span>
         <span class="item-updated">2026-12-16</span>
         <a class="item-link" href="cargo/crates/tasket-probe-macros/tasket-probe-macros-0.1.2.crate">.crate</a>
