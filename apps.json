@@ -1,5 +1,14 @@
 [
   {
+    "app_id": "cz.simpleway.ddcconnector",
+    "kind": "flatpak",
+    "name": "ddc-connector",
+    "version": "0.2.0",
+    "updated": "2026-12-17",
+    "branch": "stable",
+    "flatpakref": "cz.simpleway.ddcconnector.flatpakref"
+  },
+  {
     "app_id": "com.hawwwran.EasyPlayer",
     "kind": "flatpak",
     "name": "Easy Player",
