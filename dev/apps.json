@@ -16,5 +16,14 @@
     "updated": "2026-12-17",
     "branch": "stable",
     "flatpakref": "com.hawwwran.notteams.flatpakref"
+  },
+  {
+    "app_id": "com.hawwwran.tasket",
+    "kind": "flatpak",
+    "name": "Tasket",
+    "version": "0.4.5",
+    "updated": "2026-12-17",
+    "branch": "stable",
+    "flatpakref": "com.hawwwran.tasket.flatpakref"
   }
 ]
