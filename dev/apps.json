@@ -2,8 +2,8 @@
   {
     "app_id": "cz.simpleway.ddcconnector",
     "kind": "flatpak",
-    "name": "ddc-connector",
-    "version": "0.2.0",
+    "name": "DDC Connector",
+    "version": "0.2.1",
     "updated": "2026-12-17",
     "branch": "stable",
     "flatpakref": "cz.simpleway.ddcconnector.flatpakref"
