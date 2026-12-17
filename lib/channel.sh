@@ -3,10 +3,10 @@
 #
 # Sourced by publish.sh (Flatpak), publish-apk.sh (Android), publish-crx.sh
 # (Chrome extensions) and publish-crate.sh (Rust crates), which each own what is
-# specific to their format, and by render-page.sh. The caller sets
+# specific to their format, and by rename-app.sh and render-page.sh. The caller sets
 # HWNHUB_REPO_DIR to the root of the hwnhub clone before sourcing.
-# The functions that work on the served files (channel_register_app,
-# channel_copy_icons, channel_render_index) expect the gh-pages worktree as the
+# The functions that work on the served files (channel_register_app and the
+# others on apps.json, channel_copy_icons, channel_render_index) expect the gh-pages worktree as the
 # current directory, or for hwnhub-dev its folder dev/ in it.
 
 HWNHUB_REMOTE_URL="https://hawwwran.github.io/hwnhub/"
@@ -171,6 +171,52 @@ apps.sort(key=lambda a: a["name"].lower())
 path.write_text(json.dumps(apps, indent=2) + "\n")
 PYEOF
     ok "apps.json updated"
+}
+
+# channel_unregister_app KIND APP_ID
+# Takes the app's entry of that KIND out of apps.json. Returns 1 when it had
+# none.
+channel_unregister_app() {
+    [ -f apps.json ] || return 1
+    local status=0
+    python3 - "$@" <<'PYEOF' || status=$?
+import json
+import sys
+from pathlib import Path
+
+kind, app_id = sys.argv[1:3]
+path = Path("apps.json")
+apps = json.loads(path.read_text() or "[]")
+kept = [app for app in apps
+        if (app["app_id"], app.get("kind", "flatpak")) != (app_id, kind)]
+if len(kept) == len(apps):
+    sys.exit(10)
+path.write_text(json.dumps(kept, indent=2) + "\n")
+PYEOF
+    case "$status" in
+        0) ok "apps.json: $2 removed" ;;
+        10) return 1 ;;
+        *) die "failed to update apps.json" ;;
+    esac
+}
+
+# channel_lists_app APP_ID: 0 when apps.json has an entry of any kind for it.
+channel_lists_app() {
+    [ -f apps.json ] || return 1
+    local status=0
+    python3 - "$1" <<'PYEOF' || status=$?
+import json
+import sys
+from pathlib import Path
+
+apps = json.loads(Path("apps.json").read_text() or "[]")
+sys.exit(0 if any(app["app_id"] == sys.argv[1] for app in apps) else 10)
+PYEOF
+    case "$status" in
+        0) return 0 ;;
+        10) return 1 ;;
+        *) die "cannot read apps.json" ;;
+    esac
 }
 
 # Channel icon: the landing page favicon and logo, Icon= in the .flatpakrepo

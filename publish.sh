@@ -33,9 +33,8 @@ set -u
 HWNHUB_REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/channel.sh
 . "$HWNHUB_REPO_DIR/lib/channel.sh" || { echo "error: lib/channel.sh missing: run from a hwnhub clone" >&2; exit 1; }
-
-HWNHUB_ICON_URL="${HWNHUB_REMOTE_URL}icons/hwnhub-icon-128x128.png"
-HWNHUB_HOMEPAGE="https://github.com/hawwwran/hwnhub"
+# shellcheck source=lib/flatpak.sh
+. "$HWNHUB_REPO_DIR/lib/flatpak.sh" || die "lib/flatpak.sh missing: run from a hwnhub clone"
 
 # ----- args ------------------------------------------------------------------
 
@@ -81,18 +80,10 @@ done
 [ -n "$VERSION" ]    || die "--version is required (no leading v)"
 [ -n "$GPG_KEY" ]    || die "--gpg-key is required (see README for one-time setup)"
 
-# The OSTree repo this publish goes into, as a folder of gh-pages, and the
-# remote that users add for it.
 if [ "$DEV" = 1 ]; then
-    REPO_FOLDER="dev"
-    REMOTE_NAME="$HWNHUB_DEV_REMOTE_NAME"
-    REMOTE_URL="$HWNHUB_DEV_REMOTE_URL"
-    REMOTE_COMMENT="Dev builds of hawwwran's apps, for their owner"
+    flatpak_select_repo dev
 else
-    REPO_FOLDER="."
-    REMOTE_NAME="hwnhub"
-    REMOTE_URL="$HWNHUB_REMOTE_URL"
-    REMOTE_COMMENT="Self-hosted Flatpak channel for hawwwran's apps"
+    flatpak_select_repo
 fi
 
 if [ -z "$PREBUILT_REPO" ]; then
@@ -119,15 +110,7 @@ if [ -z "$PREBUILT_REPO" ]; then
     fi
 fi
 
-if ! gpg --list-secret-keys "$GPG_KEY" >/dev/null 2>&1; then
-    die "no secret GPG key matching '$GPG_KEY' (see README for one-time setup)"
-fi
-
-# Resolve to the full long key ID — flatpak-builder accepts short IDs but we
-# want the canonical form in apps.json for auditability.
-GPG_KEY_LONG=$(gpg --list-secret-keys --keyid-format LONG --with-colons "$GPG_KEY" \
-    | awk -F: '/^sec/ {print $5; exit}')
-[ -n "$GPG_KEY_LONG" ] || die "couldn't resolve long key ID for $GPG_KEY"
+GPG_KEY_LONG=$(flatpak_long_key "$GPG_KEY") || exit 1
 
 # ----- temp workspace --------------------------------------------------------
 
@@ -189,12 +172,7 @@ if [ ! -d objects ]; then
     ok "repo initialised"
 fi
 
-# Git doesn't track empty directories, so refs/remotes/ and refs/mirrors/
-# disappear from gh-pages between publishes. `build-update-repo
-# --generate-static-deltas` then fails with "opendir(refs/remotes): No such
-# file or directory" when it tries to enumerate every ref kind. Recreate them
-# unconditionally — cheap, idempotent, fixes the failure for good.
-mkdir -p refs/heads refs/remotes refs/mirrors
+flatpak_fix_ref_dirs
 
 info "Importing build into channel repo..."
 # Use build-commit-from rather than `ostree pull-local`: pull-local rejects a
@@ -363,28 +341,7 @@ fi
 
 # ----- final summary + signing ---------------------------------------------
 
-info "Regenerating AppStream summary and static deltas..."
-# --prune removes what no ref reaches any more; --prune-depth=2 keeps each
-# app's current build and the two before it, which is what an update's static
-# delta and a downgrade (flatpak update --commit, Flatpal) can go back to.
-# Without --prune the depth does nothing, and every build stayed for good.
-# The title/comment/homepage/icon go into the signed summary as xa.* keys, and
-# clients copy them into their local remote config on every metadata refresh.
-# Without them a remote keeps whatever title it was created with: the bundle
-# file name for a .flatpak install, the app name for a .flatpakref install.
-if ! flatpak build-update-repo \
-    --gpg-sign="$GPG_KEY_LONG" \
-    --title="$REMOTE_NAME" \
-    --comment="$REMOTE_COMMENT" \
-    --homepage="$HWNHUB_HOMEPAGE" \
-    --icon="$HWNHUB_ICON_URL" \
-    --generate-static-deltas \
-    --prune \
-    --prune-depth=2 \
-    .; then
-    die "flatpak build-update-repo failed"
-fi
-ok "summary signed and updated"
+flatpak_update_summary "$GPG_KEY_LONG"
 
 # ----- commit + (maybe) push ----------------------------------------------
 

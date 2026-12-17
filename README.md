@@ -26,7 +26,7 @@ This repo carries the **tooling** on `main` and the **served channel** on
 
 | Branch     | Contents                                                                   | Who reads it        |
 |------------|----------------------------------------------------------------------------|---------------------|
-| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `publish-crate.sh` (Rust), `render-page.sh`, `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
+| `main`     | `publish.sh` (Flatpak), `publish-apk.sh` (Android), `publish-crx.sh` (Chrome), `publish-crate.sh` (Rust), `rename-app.sh`, `render-page.sh`, `squash-gh-pages.sh`, `lib/`, templates, channel icon (`assets/`), this README | Release scripts |
 | `gh-pages` | OSTree repo, per-app `.flatpakref`, public GPG key, dev builds (`dev/`), F-Droid repo (`fdroid/`), Chrome extensions (`chrome/`), Cargo registry (`cargo/`), `apps.json`, `index.html` | End users via Pages |
 
 On `gh-pages` the Flatpak side sits at the root and the Android side under
@@ -157,6 +157,30 @@ flatpak install --reinstall hwnhub-dev com.hawwwran.notteams
 the standard build: `flatpak remotes --columns=name,url` shows which name has the
 URL `https://hawwwran.github.io/hwnhub/`. For an app installed per user, add
 `--user` to the commands.
+
+#### Renaming an app
+
+An app that moves to a new app ID is published under the new ID like a new
+app. Then `rename-app.sh` retires the old one in its favor:
+
+```
+./rename-app.sh --from <old-id> --to <new-id> --gpg-key <KEYID>          # commits on the local gh-pages
+./rename-app.sh --from <old-id> --to <new-id> --gpg-key <KEYID> --push   # and pushes it
+```
+
+Each ref of the old app gets a new commit with the same files, marked
+end-of-life with a rebase to the new app ID. On its next update an installed
+copy is replaced by the new app. When the new app first starts, Flatpak moves the
+old app's data in `~/.var/app/<old-id>` over to the new ID and leaves a link
+under the old one. The old app leaves `apps.json`, the landing page and the
+AppStream catalog, and its `.flatpakref` and icon are deleted. Its
+refs stay: installed copies learn of the rebase from them, so they stay for as
+long as someone may still have the old app.
+
+The script refuses while the new app is not in the same repo. With `--dev` it
+works on hwnhub-dev; an app published into both needs a run for each. Software
+centres also look for the old ID in the new app itself: `<replaces>` in its
+AppStream data, `X-Flatpak-RenamedFrom` in its desktop file.
 
 ### Android
 
