@@ -18,6 +18,15 @@
     "flatpakref": "com.hawwwran.EasyPlayer.flatpakref"
   },
   {
+    "app_id": "com.hawwwran.generalcommander",
+    "kind": "flatpak",
+    "name": "General Commander",
+    "version": "0.1.0",
+    "updated": "2026-12-23",
+    "branch": "stable",
+    "flatpakref": "com.hawwwran.generalcommander.flatpakref"
+  },
+  {
     "app_id": "com.hawwwran.notteams",
     "kind": "flatpak",
     "name": "NotTeams",
