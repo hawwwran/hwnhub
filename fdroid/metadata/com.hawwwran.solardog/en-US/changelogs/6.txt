@@ -1,0 +1,2 @@
+- Backing up the inverter and switching between summer and winter mode no longer fail when another phone is showing the same inverter: the app waits up to 30 seconds for the logger to be free.
+- A backup that loses its connection midway is read again from the start, up to three times in all.
