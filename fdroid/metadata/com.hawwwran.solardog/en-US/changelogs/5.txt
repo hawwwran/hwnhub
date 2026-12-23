@@ -1,0 +1,1 @@
+- Backups no longer fail on inverters that refuse to give out part of their configuration. The backup now skips that part and saves the rest. On these inverters, switching between summer and winter mode was blocked too, because the app makes a backup first; it can now go ahead.
