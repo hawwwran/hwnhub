@@ -3,7 +3,7 @@
     "app_id": "com.hawwwran.cubit",
     "kind": "flatpak",
     "name": "Cubit",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "updated": "2026-12-30",
     "branch": "stable",
     "flatpakref": "com.hawwwran.cubit.flatpakref"
